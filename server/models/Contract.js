@@ -17,4 +17,10 @@ const contractSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Đảm bảo ở tầng DB: mỗi phòng chỉ có tối đa 1 hợp đồng đang hiệu lực
+contractSchema.index(
+  { roomId: 1 },
+  { unique: true, partialFilterExpression: { status: 'active' } }
+);
+
 export default mongoose.model('Contract', contractSchema);
