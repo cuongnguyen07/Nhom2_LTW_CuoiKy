@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
+import contractRoutes from './routes/contractRoutes.js';
+import devAuthRoutes from './routes/devAuthRoutes.js';
 
 dotenv.config();
 connectDB();
@@ -16,6 +18,11 @@ app.use('/uploads', express.static('uploads'));
 app.get('/api/health', (req, res) => {
   res.status(200).json({ message: 'Server Quản lý nhà trọ đang hoạt động!' });
 });
+
+app.use('/api/contracts', contractRoutes);
+if (process.env.NODE_ENV !== 'production') {
+  app.use('/api/dev-auth', devAuthRoutes);
+}
 
 app.use((err, req, res, next) => {
   const statusCode = err.statusCode || 500;
