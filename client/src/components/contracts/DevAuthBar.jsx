@@ -2,9 +2,6 @@ import { useEffect, useState } from 'react';
 import { Database, LogIn, ShieldCheck } from 'lucide-react';
 import { devLogin, getDevUsers, seedDemoData } from '../../api/contractApi';
 
-/**
- * Thanh chuyển đổi tài khoản thử nghiệm tạm thời (dùng cho tới khi nhánh feat/auth-tenants được merge).
- */
 export default function DevAuthBar({ currentUser, onUserChanged }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);

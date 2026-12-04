@@ -4,35 +4,22 @@ import Room from '../models/Room.js';
 import BoardingHouse from '../models/BoardingHouse.js';
 import User from '../models/User.js';
 
-/**
- * Tạo đối tượng Error kèm HTTP statusCode để đẩy về error middleware tập trung.
- */
 const createHttpError = (statusCode, message) => {
   const err = new Error(message);
   err.statusCode = statusCode;
   return err;
 };
 
-/**
- * Lấy danh sách ID các dãy trọ thuộc quyền sở hữu của chủ trọ đang đăng nhập.
- */
 const getLandlordHouseIds = async (landlordId) => {
   const houses = await BoardingHouse.find({ landlordId }).select('_id');
   return houses.map((h) => h._id);
 };
 
-/**
- * Kiểm tra phòng có thuộc quyền quản lý của chủ trọ hiện tại hay không.
- */
 const verifyLandlordOwnsRoom = async (room, landlordId) => {
   const house = await BoardingHouse.findById(room.boardingHouseId).select('landlordId');
   return house && house.landlordId.toString() === landlordId.toString();
 };
 
-/**
- * GET /api/contracts
- * Chủ trọ xem danh sách hợp đồng thuộc các dãy trọ của mình (hỗ trợ lọc status, search).
- */
 export const getLandlordContracts = async (req, res, next) => {
   try {
     const houseIds = await getLandlordHouseIds(req.user._id);
@@ -79,10 +66,6 @@ export const getLandlordContracts = async (req, res, next) => {
   }
 };
 
-/**
- * GET /api/contracts/available-rooms
- * Chủ trọ lấy danh sách phòng đang Trống thuộc các dãy trọ của mình để gán hợp đồng.
- */
 export const getAvailableRoomsForContract = async (req, res, next) => {
   try {
     const houseIds = await getLandlordHouseIds(req.user._id);
@@ -106,10 +89,6 @@ export const getAvailableRoomsForContract = async (req, res, next) => {
   }
 };
 
-/**
- * GET /api/contracts/tenants
- * Chủ trọ lấy danh sách người thuê để chọn khi tạo hợp đồng.
- */
 export const getTenantsForContract = async (req, res, next) => {
   try {
     const tenants = await User.find({ role: 'tenant' })
@@ -126,12 +105,6 @@ export const getTenantsForContract = async (req, res, next) => {
   }
 };
 
-/**
- * POST /api/contracts
- * Chủ trọ tạo hợp đồng mới gán người thuê vào phòng.
- * - Chặn tạo hợp đồng mới vào phòng đang có hợp đồng hiệu lực hoặc phòng không ở trạng thái Trống (trả 400).
- * - Tự động đổi trạng thái phòng sang 'Đang thuê'.
- */
 export const createContract = async (req, res, next) => {
   try {
     const { roomId, tenantId, startDate, endDate, deposit, rentPrice } = req.body;
@@ -173,7 +146,6 @@ export const createContract = async (req, res, next) => {
       return next(createHttpError(400, 'Người thuê không tồn tại hoặc không có vai trò tenant'));
     }
 
-    // Ràng buộc nghiệp vụ: chặn tạo hợp đồng mới vào phòng đang có hợp đồng hiệu lực
     const existingActiveContract = await Contract.findOne({ roomId, status: 'active' });
     if (existingActiveContract) {
       return next(
@@ -196,7 +168,6 @@ export const createContract = async (req, res, next) => {
       return next(createHttpError(400, 'Giá thuê phòng phải là số không âm'));
     }
 
-    // Cập nhật có điều kiện để tránh race condition trên standalone MongoDB (không cần replica set)
     const updatedRoom = await Room.findOneAndUpdate(
       { _id: roomId, status: 'Trống' },
       { $set: { status: 'Đang thuê' } },
@@ -218,7 +189,6 @@ export const createContract = async (req, res, next) => {
         status: 'active',
       });
     } catch (createErr) {
-      // Hoàn tác trạng thái phòng nếu tạo hợp đồng thất bại (ví dụ lỗi duplicate partial index)
       await Room.findByIdAndUpdate(roomId, { $set: { status: 'Trống' } });
       if (createErr.code === 11000) {
         return next(
@@ -246,10 +216,6 @@ export const createContract = async (req, res, next) => {
   }
 };
 
-/**
- * PATCH /api/contracts/:id/terminate
- * Chủ trọ kết thúc/thanh lý hợp đồng và tự động đổi trạng thái phòng về 'Trống'.
- */
 export const terminateContract = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -279,7 +245,6 @@ export const terminateContract = async (req, res, next) => {
     contract.status = 'terminated';
     await contract.save();
 
-    // Tự động chuyển phòng về trạng thái Trống khi kết thúc hợp đồng
     const updatedRoom = await Room.findByIdAndUpdate(
       contract.roomId,
       { $set: { status: 'Trống' } },
@@ -304,10 +269,6 @@ export const terminateContract = async (req, res, next) => {
   }
 };
 
-/**
- * GET /api/contracts/my
- * Người thuê xem hợp đồng hiện tại (active) và lịch sử hợp đồng của chính mình.
- */
 export const getMyContracts = async (req, res, next) => {
   try {
     const contracts = await Contract.find({ tenantId: req.user._id })
@@ -340,11 +301,6 @@ export const getMyContracts = async (req, res, next) => {
   }
 };
 
-/**
- * GET /api/contracts/rooms/:roomId
- * Người thuê xem thông tin chi tiết một phòng cụ thể — chặn xem phòng không phải của mình (trả 403).
- * Chủ trọ xem được phòng thuộc dãy trọ của mình (phòng người khác trả 403).
- */
 export const getContractRoomDetail = async (req, res, next) => {
   try {
     const { roomId } = req.params;
@@ -404,10 +360,6 @@ export const getContractRoomDetail = async (req, res, next) => {
   }
 };
 
-/**
- * GET /api/contracts/:id
- * Xem chi tiết 1 hợp đồng. Người thuê chỉ xem được hợp đồng của chính mình (khác trả 403).
- */
 export const getContractById = async (req, res, next) => {
   try {
     const { id } = req.params;

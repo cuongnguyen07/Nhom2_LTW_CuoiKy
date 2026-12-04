@@ -1,9 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-/**
- * Xác thực JWT từ header Authorization: Bearer <token> và gắn user vào req.user.
- */
 export const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -37,9 +34,6 @@ export const protect = async (req, res, next) => {
   }
 };
 
-/**
- * Middleware phân quyền theo vai trò người dùng ('landlord' | 'tenant').
- */
 export const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user || !allowedRoles.includes(req.user.role)) {

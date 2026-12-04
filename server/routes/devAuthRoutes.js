@@ -7,10 +7,6 @@ import Room from '../models/Room.js';
 
 const router = express.Router();
 
-/**
- * Helper tạm thời phục vụ chạy thử & demo module feat/contracts độc lập
- * trước khi nhánh feat/auth-tenants được merge vào main.
- */
 router.post('/seed-demo', async (req, res, next) => {
   try {
     let landlord = await User.findOne({ role: 'landlord' });

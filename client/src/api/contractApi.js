@@ -36,7 +36,6 @@ export const getContractRoomDetail = (roomId) =>
 export const getContractById = (contractId) =>
   apiClient.get(`/contracts/${contractId}`).then((res) => res.data);
 
-// Helper dev tạm thời trước khi nhánh feat/auth-tenants được merge
 export const seedDemoData = () =>
   apiClient.post('/dev-auth/seed-demo').then((res) => res.data);
 
