@@ -18,6 +18,7 @@ import {
 } from '../../api/contractApi';
 import ContractDetailModal from '../../components/contracts/ContractDetailModal';
 import ContractFormModal from '../../components/contracts/ContractFormModal';
+import ContractMobileCard from '../../components/contracts/ContractMobileCard';
 import ContractStatusBadge from '../../components/contracts/ContractStatusBadge';
 import { formatCurrency, formatDate } from '../../utils/format';
 
@@ -241,8 +242,20 @@ export default function ContractsPage({ currentUser }) {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <>
+            <div className="space-y-3 p-4 md:hidden">
+              {contracts.map((contract) => (
+                <ContractMobileCard
+                  key={contract._id}
+                  contract={contract}
+                  onViewDetail={setSelectedContract}
+                  onRequestTerminate={setConfirmTerminateContract}
+                />
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
                 <tr>
                   <th className="px-4 py-3">Phòng / Dãy trọ</th>
@@ -316,7 +329,8 @@ export default function ContractsPage({ currentUser }) {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
