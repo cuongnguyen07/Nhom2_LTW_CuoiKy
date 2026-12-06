@@ -28,6 +28,7 @@ export default function ContractsPage({ currentUser }) {
   const [tenants, setTenants] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [terminatingId, setTerminatingId] = useState(null);
@@ -37,7 +38,14 @@ export default function ContractsPage({ currentUser }) {
   const [confirmTerminateContract, setConfirmTerminateContract] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
-  const fetchData = useCallback(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const fetchContracts = useCallback(async () => {
     if (!localStorage.getItem('token')) {
       setLoading(false);
       return;
@@ -46,17 +54,10 @@ export default function ContractsPage({ currentUser }) {
     try {
       const params = {};
       if (statusFilter !== 'all') params.status = statusFilter;
-      if (search.trim()) params.search = search.trim();
+      if (debouncedSearch) params.search = debouncedSearch;
 
-      const [contractsRes, roomsRes, tenantsRes] = await Promise.all([
-        getLandlordContracts(params),
-        getAvailableRooms(),
-        getTenantsForContract(),
-      ]);
-
+      const contractsRes = await getLandlordContracts(params);
       setContracts(contractsRes.data || []);
-      setAvailableRooms(roomsRes.data || []);
-      setTenants(tenantsRes.data || []);
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -67,21 +68,50 @@ export default function ContractsPage({ currentUser }) {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, search]);
+  }, [statusFilter, debouncedSearch]);
+
+  const fetchFormOptions = useCallback(async () => {
+    if (!localStorage.getItem('token')) return;
+    try {
+      const [roomsRes, tenantsRes] = await Promise.all([
+        getAvailableRooms(),
+        getTenantsForContract(),
+      ]);
+      setAvailableRooms(roomsRes.data || []);
+      setTenants(tenantsRes.data || []);
+    } catch {
+      setAvailableRooms([]);
+      setTenants([]);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
       await Promise.resolve();
       if (active) {
-        await fetchData();
+        await fetchContracts();
       }
     };
     load();
     return () => {
       active = false;
     };
-  }, [fetchData, currentUser]);
+  }, [fetchContracts, currentUser]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      await Promise.resolve();
+      if (active) {
+        await fetchFormOptions();
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [fetchFormOptions, currentUser]);
 
   const handleCreateContract = async (payload) => {
     setSubmitting(true);
@@ -89,7 +119,7 @@ export default function ContractsPage({ currentUser }) {
       const res = await createContract(payload);
       setIsFormOpen(false);
       setFeedback({ type: 'success', text: res.message || 'Tạo hợp đồng thành công.' });
-      await fetchData();
+      await Promise.all([fetchContracts(), fetchFormOptions()]);
     } finally {
       setSubmitting(false);
     }
@@ -102,7 +132,7 @@ export default function ContractsPage({ currentUser }) {
       const res = await terminateContract(confirmTerminateContract._id);
       setConfirmTerminateContract(null);
       setFeedback({ type: 'success', text: res.message || 'Đã kết thúc hợp đồng.' });
-      await fetchData();
+      await Promise.all([fetchContracts(), fetchFormOptions()]);
     } catch (err) {
       setFeedback({
         type: 'error',
