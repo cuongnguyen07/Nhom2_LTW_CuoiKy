@@ -1,0 +1,112 @@
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import axios from 'axios';
+
+const API_URL = 'http://localhost:5000/api/utilities';
+
+export const fetchUtilities = createAsyncThunk(
+  'utilities/fetchUtilities',
+  async ({ month, year }, { rejectWithValue }) => {
+    try {
+      const res = await axios.get(`${API_URL}?month=${month}&year=${year}`);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Không thể tải dữ liệu');
+    }
+  }
+);
+
+export const saveBulkUtilities = createAsyncThunk(
+  'utilities/saveBulkUtilities',
+  async ({ month, year, readings }, { rejectWithValue }) => {
+    try {
+      const res = await axios.post(`${API_URL}/bulk`, { month, year, readings });
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data || { message: 'Lỗi khi lưu dữ liệu' });
+    }
+  }
+);
+
+const validateRow = (row) => {
+  const errors = {};
+  if (row.newElectricity !== '' && Number(row.newElectricity) < Number(row.oldElectricity)) {
+    errors.newElectricity = `Điện mới phải >= ${row.oldElectricity}`;
+  }
+  if (row.newWater !== '' && Number(row.newWater) < Number(row.oldWater)) {
+    errors.newWater = `Nước mới phải >= ${row.oldWater}`;
+  }
+  return errors;
+};
+
+const utilitySlice = createSlice({
+  name: 'utilities',
+  initialState: {
+    month: new Date().getMonth() + 1,
+    year: new Date().getFullYear(),
+    rows: [],
+    rowErrors: {},
+    loading: false,
+    saving: false,
+    statusMessage: null,
+  },
+  reducers: {
+    setMonthYear: (state, action) => {
+      state.month = action.payload.month;
+      state.year = action.payload.year;
+      state.statusMessage = null;
+    },
+    updateReadingField: (state, action) => {
+      const { roomId, field, value } = action.payload;
+      const row = state.rows.find((r) => r.roomId === roomId);
+      if (row) {
+        row[field] = value;
+        const errors = validateRow(row);
+        if (Object.keys(errors).length > 0) {
+          state.rowErrors[roomId] = errors;
+        } else {
+          delete state.rowErrors[roomId];
+        }
+      }
+      state.statusMessage = null;
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchUtilities.pending, (state) => {
+        state.loading = true;
+        state.rowErrors = {};
+        state.statusMessage = null;
+      })
+      .addCase(fetchUtilities.fulfilled, (state, action) => {
+        state.loading = false;
+        state.rows = action.payload.items;
+      })
+      .addCase(fetchUtilities.rejected, (state, action) => {
+        state.loading = false;
+        state.statusMessage = { type: 'error', text: action.payload };
+      })
+      .addCase(saveBulkUtilities.pending, (state) => {
+        state.saving = true;
+        state.statusMessage = null;
+      })
+      .addCase(saveBulkUtilities.fulfilled, (state, action) => {
+        state.saving = false;
+        state.rowErrors = {};
+        state.statusMessage = { type: 'success', text: action.payload.message };
+      })
+      .addCase(saveBulkUtilities.rejected, (state, action) => {
+        state.saving = false;
+        const payload = action.payload || {};
+        if (payload.rowErrors) {
+          state.rowErrors = payload.rowErrors;
+        }
+        state.statusMessage = {
+          type: 'error',
+          text: payload.message || 'Lưu thất bại, vui lòng kiểm tra các dòng báo đỏ.',
+        };
+      });
+  },
+});
+
+export const { setMonthYear, updateReadingField } = utilitySlice.actions;
+export default utilitySlice.reducer;

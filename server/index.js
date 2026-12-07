@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
+import utilityRoutes from './routes/utilityRoutes.js';
 
 dotenv.config();
 connectDB();
@@ -16,6 +17,8 @@ app.use('/uploads', express.static('uploads'));
 app.get('/api/health', (req, res) => {
   res.status(200).json({ message: 'Server Quản lý nhà trọ đang hoạt động!' });
 });
+
+app.use('/api/utilities', utilityRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = err.statusCode || 500;
