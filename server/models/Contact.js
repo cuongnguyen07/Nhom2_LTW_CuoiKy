@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-const contactSchema = new mongoose.Schema({
+const contactSchema = new mongoose.Schema(
     {
         rommId: {
             type: mongoose.Schema.Types.ObjectId,
