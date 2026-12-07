@@ -31,14 +31,18 @@ export const getLandlordContracts = async (req, res, next) => {
       query.status = req.query.status;
     }
 
-    let contracts = await Contract.find(query)
-      .populate({
-        path: 'roomId',
-        select: 'roomNumber price area electricityPrice waterPrice serviceFee status boardingHouseId',
-        populate: { path: 'boardingHouseId', select: 'name address' },
-      })
-      .populate('tenantId', 'fullName email phone cccd role')
-      .sort({ createdAt: -1 });
+    let [contracts, activeCount, terminatedCount] = await Promise.all([
+      Contract.find(query)
+        .populate({
+          path: 'roomId',
+          select: 'roomNumber price area electricityPrice waterPrice serviceFee status boardingHouseId',
+          populate: { path: 'boardingHouseId', select: 'name address' },
+        })
+        .populate('tenantId', 'fullName email phone cccd role')
+        .sort({ createdAt: -1 }),
+      Contract.countDocuments({ roomId: { $in: roomIds }, status: 'active' }),
+      Contract.countDocuments({ roomId: { $in: roomIds }, status: 'terminated' }),
+    ]);
 
     const search = req.query.search?.trim().toLowerCase();
     if (search) {
@@ -59,6 +63,11 @@ export const getLandlordContracts = async (req, res, next) => {
     res.status(200).json({
       success: true,
       count: contracts.length,
+      summary: {
+        total: activeCount + terminatedCount,
+        active: activeCount,
+        terminated: terminatedCount,
+      },
       data: contracts,
     });
   } catch (error) {

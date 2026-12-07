@@ -24,6 +24,7 @@ import { formatCurrency, formatDate } from '../../utils/format';
 
 export default function ContractsPage({ currentUser }) {
   const [contracts, setContracts] = useState([]);
+  const [summary, setSummary] = useState({ total: 0, active: 0, terminated: 0 });
   const [availableRooms, setAvailableRooms] = useState([]);
   const [tenants, setTenants] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -57,7 +58,15 @@ export default function ContractsPage({ currentUser }) {
       if (debouncedSearch) params.search = debouncedSearch;
 
       const contractsRes = await getLandlordContracts(params);
-      setContracts(contractsRes.data || []);
+      const list = contractsRes.data || [];
+      setContracts(list);
+      setSummary(
+        contractsRes.summary || {
+          total: list.length,
+          active: list.filter((c) => c.status === 'active').length,
+          terminated: list.filter((c) => c.status === 'terminated').length,
+        }
+      );
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -152,9 +161,6 @@ export default function ContractsPage({ currentUser }) {
     );
   }
 
-  const activeCount = contracts.filter((c) => c.status === 'active').length;
-  const terminatedCount = contracts.filter((c) => c.status === 'terminated').length;
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -206,16 +212,16 @@ export default function ContractsPage({ currentUser }) {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-medium text-slate-500">Tổng hợp đồng (theo bộ lọc)</p>
-          <p className="mt-1.5 text-2xl font-bold text-slate-900">{contracts.length}</p>
+          <p className="text-xs font-medium text-slate-500">Tổng hợp đồng</p>
+          <p className="mt-1.5 text-2xl font-bold text-slate-900">{summary.total}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <p className="text-xs font-medium text-slate-500">Đang hiệu lực</p>
-          <p className="mt-1.5 text-2xl font-bold text-emerald-600">{activeCount}</p>
+          <p className="mt-1.5 text-2xl font-bold text-emerald-600">{summary.active}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <p className="text-xs font-medium text-slate-500">Đã kết thúc</p>
-          <p className="mt-1.5 text-2xl font-bold text-slate-600">{terminatedCount}</p>
+          <p className="mt-1.5 text-2xl font-bold text-slate-600">{summary.terminated}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between">
