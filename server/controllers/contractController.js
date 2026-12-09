@@ -20,6 +20,16 @@ const verifyLandlordOwnsRoom = async (room, landlordId) => {
   return house && house.landlordId.toString() === landlordId.toString();
 };
 
+const findContractDetailById = (id) =>
+  Contract.findById(id)
+    .populate({
+      path: 'roomId',
+      select:
+        'roomNumber price area electricityPrice waterPrice serviceFee status description images boardingHouseId',
+      populate: { path: 'boardingHouseId', select: 'name address landlordId' },
+    })
+    .populate('tenantId', 'fullName email phone cccd role');
+
 export const getLandlordContracts = async (req, res, next) => {
   try {
     const houseIds = await getLandlordHouseIds(req.user._id);
@@ -207,13 +217,7 @@ export const createContract = async (req, res, next) => {
       throw createErr;
     }
 
-    const populatedContract = await Contract.findById(contract._id)
-      .populate({
-        path: 'roomId',
-        select: 'roomNumber price area electricityPrice waterPrice serviceFee status boardingHouseId',
-        populate: { path: 'boardingHouseId', select: 'name address' },
-      })
-      .populate('tenantId', 'fullName email phone cccd role');
+    const populatedContract = await findContractDetailById(contract._id);
 
     res.status(201).json({
       success: true,
@@ -260,13 +264,7 @@ export const terminateContract = async (req, res, next) => {
       { returnDocument: 'after' }
     );
 
-    const populatedContract = await Contract.findById(contract._id)
-      .populate({
-        path: 'roomId',
-        select: 'roomNumber price area electricityPrice waterPrice serviceFee status boardingHouseId',
-        populate: { path: 'boardingHouseId', select: 'name address' },
-      })
-      .populate('tenantId', 'fullName email phone cccd role');
+    const populatedContract = await findContractDetailById(contract._id);
 
     res.status(200).json({
       success: true,
@@ -376,14 +374,7 @@ export const getContractById = async (req, res, next) => {
       return next(createHttpError(400, 'ID hợp đồng không hợp lệ'));
     }
 
-    const contract = await Contract.findById(id)
-      .populate({
-        path: 'roomId',
-        select:
-          'roomNumber price area electricityPrice waterPrice serviceFee status description images boardingHouseId',
-        populate: { path: 'boardingHouseId', select: 'name address landlordId' },
-      })
-      .populate('tenantId', 'fullName email phone cccd role');
+    const contract = await findContractDetailById(id);
 
     if (!contract) {
       return next(createHttpError(404, 'Không tìm thấy hợp đồng'));
