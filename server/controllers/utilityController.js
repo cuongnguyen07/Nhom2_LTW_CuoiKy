@@ -6,6 +6,13 @@ export const getUtilitiesForMonth = async (req, res) => {
     const month = Number(req.query.month) || new Date().getMonth() + 1;
     const year = Number(req.query.year) || new Date().getFullYear();
 
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      return res.status(400).json({ message: 'Tháng không hợp lệ (phải từ 1 đến 12).' });
+    }
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      return res.status(400).json({ message: 'Năm không hợp lệ (phải từ 2000 đến 2100).' });
+    }
+
     const prevMonth = month === 1 ? 12 : month - 1;
     const prevYear = month === 1 ? year - 1 : year;
 
@@ -56,8 +63,19 @@ export const getUtilitiesForMonth = async (req, res) => {
 export const bulkSaveUtilities = async (req, res) => {
   try {
     const { month, year, readings } = req.body;
+    const monthNumber = Number(month);
+    const yearNumber = Number(year);
 
-    if (!month || !year || !Array.isArray(readings) || readings.length === 0) {
+    if (
+      !Number.isInteger(monthNumber) ||
+      monthNumber < 1 ||
+      monthNumber > 12 ||
+      !Number.isInteger(yearNumber) ||
+      yearNumber < 2000 ||
+      yearNumber > 2100 ||
+      !Array.isArray(readings) ||
+      readings.length === 0
+    ) {
       return res.status(400).json({ message: 'Dữ liệu tháng, năm hoặc danh sách phòng không hợp lệ.' });
     }
 
@@ -77,11 +95,28 @@ export const bulkSaveUtilities = async (req, res) => {
       const oldWaterNum = Number(oldWater);
       const newWaterNum = Number(newWater);
 
-      if (isElecEmpty || Number.isNaN(newElecNum) || newElecNum < oldElecNum) {
+      if (!Number.isFinite(oldElecNum) || oldElecNum < 0 || !Number.isFinite(oldWaterNum) || oldWaterNum < 0) {
+        rowErrors[roomId] = {
+          newElectricity: 'Chỉ số cũ điện/nước không hợp lệ.',
+        };
+        continue;
+      }
+
+      if (
+        isElecEmpty ||
+        !Number.isFinite(newElecNum) ||
+        newElecNum < 0 ||
+        newElecNum < oldElecNum
+      ) {
         errors.newElectricity = `Số điện mới (${isElecEmpty ? 'trống' : newElecNum}) phải >= số cũ (${oldElecNum})`;
       }
 
-      if (isWaterEmpty || Number.isNaN(newWaterNum) || newWaterNum < oldWaterNum) {
+      if (
+        isWaterEmpty ||
+        !Number.isFinite(newWaterNum) ||
+        newWaterNum < 0 ||
+        newWaterNum < oldWaterNum
+      ) {
         errors.newWater = `Số nước mới (${isWaterEmpty ? 'trống' : newWaterNum}) phải >= số cũ (${oldWaterNum})`;
       }
 

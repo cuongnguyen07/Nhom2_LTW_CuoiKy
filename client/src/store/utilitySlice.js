@@ -29,11 +29,36 @@ export const saveBulkUtilities = createAsyncThunk(
 
 const validateRow = (row) => {
   const errors = {};
-  if (row.newElectricity !== '' && Number(row.newElectricity) < Number(row.oldElectricity)) {
-    errors.newElectricity = `Điện mới phải >= ${row.oldElectricity}`;
+  const hasElectricity =
+    row.newElectricity !== '' &&
+    row.newElectricity !== null &&
+    row.newElectricity !== undefined;
+  const hasWater =
+    row.newWater !== '' &&
+    row.newWater !== null &&
+    row.newWater !== undefined;
+
+  if (hasElectricity || hasWater) {
+    if (!hasElectricity) errors.newElectricity = 'Vui lòng nhập số điện mới';
+    if (!hasWater) errors.newWater = 'Vui lòng nhập số nước mới';
   }
-  if (row.newWater !== '' && Number(row.newWater) < Number(row.oldWater)) {
-    errors.newWater = `Nước mới phải >= ${row.oldWater}`;
+
+  if (hasElectricity) {
+    const value = Number(row.newElectricity);
+    if (!Number.isFinite(value) || value < 0) {
+      errors.newElectricity = 'Số điện mới không hợp lệ';
+    } else if (value < Number(row.oldElectricity)) {
+      errors.newElectricity = `Điện mới phải >= ${row.oldElectricity}`;
+    }
+  }
+
+  if (hasWater) {
+    const value = Number(row.newWater);
+    if (!Number.isFinite(value) || value < 0) {
+      errors.newWater = 'Số nước mới không hợp lệ';
+    } else if (value < Number(row.oldWater)) {
+      errors.newWater = `Nước mới phải >= ${row.oldWater}`;
+    }
   }
   return errors;
 };
@@ -92,6 +117,11 @@ const utilitySlice = createSlice({
       .addCase(saveBulkUtilities.fulfilled, (state, action) => {
         state.saving = false;
         state.rowErrors = {};
+        state.rows.forEach((row) => {
+          if (row.newElectricity !== '' && row.newWater !== '') {
+            row.isSaved = true;
+          }
+        });
         state.statusMessage = { type: 'success', text: action.payload.message };
       })
       .addCase(saveBulkUtilities.rejected, (state, action) => {
