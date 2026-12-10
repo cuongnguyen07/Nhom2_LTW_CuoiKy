@@ -11,12 +11,12 @@ const createHttpError = (statusCode, message) => {
 };
 
 const getLandlordHouseIds = async (landlordId) => {
-  const houses = await BoardingHouse.find({ landlordId }).select('_id');
+  const houses = await BoardingHouse.find({ landlordId }).select('_id').lean();
   return houses.map((h) => h._id);
 };
 
 const verifyLandlordOwnsRoom = async (room, landlordId) => {
-  const house = await BoardingHouse.findById(room.boardingHouseId).select('landlordId');
+  const house = await BoardingHouse.findById(room.boardingHouseId).select('landlordId').lean();
   return house && house.landlordId.toString() === landlordId.toString();
 };
 
@@ -28,12 +28,13 @@ const findContractDetailById = (id) =>
         'roomNumber price area electricityPrice waterPrice serviceFee status description images boardingHouseId',
       populate: { path: 'boardingHouseId', select: 'name address landlordId' },
     })
-    .populate('tenantId', 'fullName email phone cccd role');
+    .populate('tenantId', 'fullName email phone cccd role')
+    .lean();
 
 export const getLandlordContracts = async (req, res, next) => {
   try {
     const houseIds = await getLandlordHouseIds(req.user._id);
-    const rooms = await Room.find({ boardingHouseId: { $in: houseIds } }).select('_id');
+    const rooms = await Room.find({ boardingHouseId: { $in: houseIds } }).select('_id').lean();
     const roomIds = rooms.map((r) => r._id);
 
     const query = { roomId: { $in: roomIds } };
@@ -49,7 +50,8 @@ export const getLandlordContracts = async (req, res, next) => {
           populate: { path: 'boardingHouseId', select: 'name address' },
         })
         .populate('tenantId', 'fullName email phone cccd role')
-        .sort({ createdAt: -1 }),
+        .sort({ createdAt: -1 })
+        .lean(),
       Contract.countDocuments({ roomId: { $in: roomIds }, status: 'active' }),
       Contract.countDocuments({ roomId: { $in: roomIds }, status: 'terminated' }),
     ]);
@@ -87,8 +89,10 @@ export const getLandlordContracts = async (req, res, next) => {
 
 export const getAvailableRoomsForContract = async (req, res, next) => {
   try {
-    const houseIds = await getLandlordHouseIds(req.user._id);
-    const activeRoomIds = await Contract.distinct('roomId', { status: 'active' });
+    const [houseIds, activeRoomIds] = await Promise.all([
+      getLandlordHouseIds(req.user._id),
+      Contract.distinct('roomId', { status: 'active' }),
+    ]);
 
     const rooms = await Room.find({
       boardingHouseId: { $in: houseIds },
@@ -96,7 +100,8 @@ export const getAvailableRoomsForContract = async (req, res, next) => {
       _id: { $nin: activeRoomIds },
     })
       .populate('boardingHouseId', 'name address')
-      .sort({ roomNumber: 1 });
+      .sort({ roomNumber: 1 })
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -112,7 +117,8 @@ export const getTenantsForContract = async (req, res, next) => {
   try {
     const tenants = await User.find({ role: 'tenant' })
       .select('fullName email phone cccd role')
-      .sort({ fullName: 1 });
+      .sort({ fullName: 1 })
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -150,7 +156,11 @@ export const createContract = async (req, res, next) => {
       return next(createHttpError(400, 'Tiền cọc phải là số không âm'));
     }
 
-    const room = await Room.findById(roomId);
+    const [room, tenant, existingActiveContract] = await Promise.all([
+      Room.findById(roomId).lean(),
+      User.findById(tenantId).select('-password').lean(),
+      Contract.findOne({ roomId, status: 'active' }).select('_id').lean(),
+    ]);
     if (!room) {
       return next(createHttpError(404, 'Không tìm thấy phòng'));
     }
@@ -160,12 +170,10 @@ export const createContract = async (req, res, next) => {
       return next(createHttpError(403, 'Bạn không có quyền tạo hợp đồng cho phòng thuộc dãy trọ khác'));
     }
 
-    const tenant = await User.findById(tenantId).select('-password');
     if (!tenant || tenant.role !== 'tenant') {
       return next(createHttpError(400, 'Người thuê không tồn tại hoặc không có vai trò tenant'));
     }
 
-    const existingActiveContract = await Contract.findOne({ roomId, status: 'active' });
     if (existingActiveContract) {
       return next(
         createHttpError(400, 'Phòng này đang có hợp đồng hiệu lực, không thể tạo hợp đồng mới')
@@ -241,7 +249,7 @@ export const terminateContract = async (req, res, next) => {
       return next(createHttpError(404, 'Không tìm thấy hợp đồng'));
     }
 
-    const room = await Room.findById(contract.roomId);
+    const room = await Room.findById(contract.roomId).lean();
     if (!room) {
       return next(createHttpError(404, 'Không tìm thấy phòng gắn với hợp đồng'));
     }
@@ -262,7 +270,7 @@ export const terminateContract = async (req, res, next) => {
       contract.roomId,
       { $set: { status: 'Trống' } },
       { returnDocument: 'after' }
-    );
+    ).lean();
 
     const populatedContract = await findContractDetailById(contract._id);
 
@@ -290,7 +298,8 @@ export const getMyContracts = async (req, res, next) => {
         },
       })
       .populate('tenantId', 'fullName email phone cccd role')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     const activeContract = contracts.find((c) => c.status === 'active') || null;
     const historyContracts = contracts.filter((c) => c.status === 'terminated');
@@ -315,11 +324,13 @@ export const getContractRoomDetail = async (req, res, next) => {
       return next(createHttpError(400, 'ID phòng không hợp lệ'));
     }
 
-    const room = await Room.findById(roomId).populate({
-      path: 'boardingHouseId',
-      select: 'name address description landlordId',
-      populate: { path: 'landlordId', select: 'fullName phone email' },
-    });
+    const room = await Room.findById(roomId)
+      .populate({
+        path: 'boardingHouseId',
+        select: 'name address description landlordId',
+        populate: { path: 'landlordId', select: 'fullName phone email' },
+      })
+      .lean();
     if (!room) {
       return next(createHttpError(404, 'Không tìm thấy phòng'));
     }
@@ -329,7 +340,9 @@ export const getContractRoomDetail = async (req, res, next) => {
         roomId,
         tenantId: req.user._id,
         status: 'active',
-      }).populate('tenantId', 'fullName email phone cccd role');
+      })
+        .populate('tenantId', 'fullName email phone cccd role')
+        .lean();
 
       if (!activeContract) {
         return next(
@@ -351,10 +364,9 @@ export const getContractRoomDetail = async (req, res, next) => {
       if (!ownsRoom) {
         return next(createHttpError(403, 'Bạn không có quyền xem phòng thuộc dãy trọ khác'));
       }
-      const activeContract = await Contract.findOne({ roomId, status: 'active' }).populate(
-        'tenantId',
-        'fullName email phone cccd role'
-      );
+      const activeContract = await Contract.findOne({ roomId, status: 'active' })
+        .populate('tenantId', 'fullName email phone cccd role')
+        .lean();
       return res.status(200).json({
         success: true,
         data: { room, contract: activeContract },

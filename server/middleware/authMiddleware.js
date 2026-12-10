@@ -16,7 +16,7 @@ export const protect = async (req, res, next) => {
     const decoded = jwt.verify(token, secret);
 
     const userId = decoded.id || decoded._id || decoded.userId;
-    const user = await User.findById(userId).select('-password');
+    const user = await User.findById(userId).select('-password').lean();
     if (!user) {
       return res.status(401).json({
         success: false,
