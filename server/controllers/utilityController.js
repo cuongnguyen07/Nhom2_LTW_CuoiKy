@@ -1,10 +1,14 @@
+import mongoose from 'mongoose';
 import Room from '../models/Room.js';
 import UtilityReading from '../models/UtilityReading.js';
 
 export const getUtilitiesForMonth = async (req, res) => {
   try {
-    const month = Number(req.query.month) || new Date().getMonth() + 1;
-    const year = Number(req.query.year) || new Date().getFullYear();
+    const now = new Date();
+    const month =
+      req.query.month === undefined ? now.getMonth() + 1 : Number(req.query.month);
+    const year =
+      req.query.year === undefined ? now.getFullYear() : Number(req.query.year);
 
     if (!Number.isInteger(month) || month < 1 || month > 12) {
       return res.status(400).json({ message: 'Tháng không hợp lệ (phải từ 1 đến 12).' });
@@ -81,42 +85,80 @@ export const bulkSaveUtilities = async (req, res) => {
 
     const rowErrors = {};
     const validOperations = [];
+    const seenRoomIds = new Set();
+
+    const roomIds = readings
+      .map((row) => row?.roomId)
+      .filter((roomId, index, ids) => ids.indexOf(roomId) === index);
+    const validObjectIds = roomIds.filter((roomId) => mongoose.isValidObjectId(roomId));
+
+    const occupiedRooms = await Room.find({
+      _id: { $in: validObjectIds },
+      status: { $in: ['Đang thuê', 'occupied', 'OCCUPIED'] },
+    }).select('_id');
+    const occupiedRoomIds = new Set(occupiedRooms.map((room) => String(room._id)));
+
+    const prevMonth = monthNumber === 1 ? 12 : monthNumber - 1;
+    const prevYear = monthNumber === 1 ? yearNumber - 1 : yearNumber;
+    const [currentReadings, prevReadings] = await Promise.all([
+      UtilityReading.find({
+        roomId: { $in: [...occupiedRoomIds] },
+        month: monthNumber,
+        year: yearNumber,
+      }),
+      UtilityReading.find({
+        roomId: { $in: [...occupiedRoomIds] },
+        month: prevMonth,
+        year: prevYear,
+      }),
+    ]);
+    const currentMap = new Map(currentReadings.map((item) => [String(item.roomId), item]));
+    const prevMap = new Map(prevReadings.map((item) => [String(item.roomId), item]));
 
     for (const row of readings) {
-      const { roomId, oldElectricity, newElectricity, oldWater, newWater } = row;
+      const { roomId, newElectricity, newWater } = row;
       const errors = {};
 
       const isElecEmpty = newElectricity === '' || newElectricity === null || newElectricity === undefined;
       const isWaterEmpty = newWater === '' || newWater === null || newWater === undefined;
-      if (isElecEmpty && isWaterEmpty) continue;
+      const roomIdString = String(roomId || '');
 
-      const oldElecNum = Number(oldElectricity);
-      const newElecNum = Number(newElectricity);
-      const oldWaterNum = Number(oldWater);
-      const newWaterNum = Number(newWater);
+      if (seenRoomIds.has(roomIdString)) {
+        rowErrors[roomIdString] = { newElectricity: 'Phòng này bị trùng trong danh sách lưu.' };
+        continue;
+      }
+      seenRoomIds.add(roomIdString);
 
-      if (!Number.isFinite(oldElecNum) || oldElecNum < 0 || !Number.isFinite(oldWaterNum) || oldWaterNum < 0) {
-        rowErrors[roomId] = {
-          newElectricity: 'Chỉ số cũ điện/nước không hợp lệ.',
+      if (!mongoose.isValidObjectId(roomId) || !occupiedRoomIds.has(roomIdString)) {
+        rowErrors[roomIdString || 'unknown'] = {
+          newElectricity: 'Phòng không hợp lệ hoặc không đang được thuê.',
         };
         continue;
       }
 
-      if (
-        isElecEmpty ||
-        !Number.isFinite(newElecNum) ||
-        newElecNum < 0 ||
-        newElecNum < oldElecNum
-      ) {
+      const newElecNum = Number(newElectricity);
+      const newWaterNum = Number(newWater);
+
+      const current = currentMap.get(roomIdString);
+      const previous = prevMap.get(roomIdString);
+      const oldElecNum = current
+        ? current.oldElectricity
+        : previous
+          ? previous.newElectricity
+          : 0;
+      const oldWaterNum = current
+        ? current.oldWater
+        : previous
+          ? previous.newWater
+          : 0;
+
+      if (isElecEmpty && isWaterEmpty) continue;
+
+      if (isElecEmpty || !Number.isFinite(newElecNum) || newElecNum < 0 || newElecNum < oldElecNum) {
         errors.newElectricity = `Số điện mới (${isElecEmpty ? 'trống' : newElecNum}) phải >= số cũ (${oldElecNum})`;
       }
 
-      if (
-        isWaterEmpty ||
-        !Number.isFinite(newWaterNum) ||
-        newWaterNum < 0 ||
-        newWaterNum < oldWaterNum
-      ) {
+      if (isWaterEmpty || !Number.isFinite(newWaterNum) || newWaterNum < 0 || newWaterNum < oldWaterNum) {
         errors.newWater = `Số nước mới (${isWaterEmpty ? 'trống' : newWaterNum}) phải >= số cũ (${oldWaterNum})`;
       }
 

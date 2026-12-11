@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   AlertCircle,
@@ -20,6 +20,7 @@ export default function BulkUtilityPage() {
   const { month, year, rows, rowErrors, loading, saving, statusMessage } = useSelector(
     (state) => state.utilities
   );
+  const [yearInput, setYearInput] = useState(String(year));
 
   useEffect(() => {
     dispatch(fetchUtilities({ month, year }));
@@ -80,11 +81,19 @@ export default function BulkUtilityPage() {
                 type="number"
                 min="2000"
                 max="2100"
-                value={year}
+                value={yearInput}
                 onChange={(e) => {
-                  const nextYear = Number(e.target.value);
+                  const value = e.target.value;
+                  setYearInput(value);
+                  const nextYear = Number(value);
                   if (nextYear >= 2000 && nextYear <= 2100) {
                     dispatch(setMonthYear({ month, year: nextYear }));
+                  }
+                }}
+                onBlur={() => {
+                  const nextYear = Number(yearInput);
+                  if (!Number.isInteger(nextYear) || nextYear < 2000 || nextYear > 2100) {
+                    setYearInput(String(year));
                   }
                 }}
                 className="h-10 w-24 rounded-lg border border-slate-300 px-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"

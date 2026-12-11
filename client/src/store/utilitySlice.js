@@ -1,7 +1,8 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000/api/utilities';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const API_URL = `${API_BASE_URL}/api/utilities`;
 
 export const fetchUtilities = createAsyncThunk(
   'utilities/fetchUtilities',
@@ -103,10 +104,16 @@ const utilitySlice = createSlice({
         state.statusMessage = null;
       })
       .addCase(fetchUtilities.fulfilled, (state, action) => {
+        if (action.payload.month !== state.month || action.payload.year !== state.year) {
+          return;
+        }
         state.loading = false;
         state.rows = action.payload.items;
       })
       .addCase(fetchUtilities.rejected, (state, action) => {
+        if (action.meta.arg.month !== state.month || action.meta.arg.year !== state.year) {
+          return;
+        }
         state.loading = false;
         state.statusMessage = { type: 'error', text: action.payload };
       })

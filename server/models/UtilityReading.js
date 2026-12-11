@@ -13,6 +13,15 @@ const utilityReadingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+utilityReadingSchema.pre('validate', function validateConsumption() {
+  if (this.newElectricity < this.oldElectricity) {
+    this.invalidate('newElectricity', 'Chỉ số điện mới không được nhỏ hơn chỉ số điện cũ.');
+  }
+  if (this.newWater < this.oldWater) {
+    this.invalidate('newWater', 'Chỉ số nước mới không được nhỏ hơn chỉ số nước cũ.');
+  }
+});
+
 // Mỗi phòng chỉ lưu 1 bản ghi chỉ số cho mỗi tháng/năm
 utilityReadingSchema.index({ roomId: 1, month: 1, year: 1 }, { unique: true });
 
