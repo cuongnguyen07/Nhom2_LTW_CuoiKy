@@ -14,6 +14,16 @@ npm install
 npm run dev
 ```
 
+Nếu chưa có MongoDB local/Atlas để phát triển, có thể chạy backend bằng MongoDB tạm thời:
+
+```bash
+# Trong server/.env
+USE_MEMORY_DB=true
+
+cd server
+npm run dev
+```
+
 ### Chạy Frontend:
 ```bash
 cd client
