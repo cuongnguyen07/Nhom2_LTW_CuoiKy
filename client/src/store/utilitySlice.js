@@ -46,8 +46,8 @@ const validateRow = (row) => {
 
   if (hasElectricity) {
     const value = Number(row.newElectricity);
-    if (!Number.isFinite(value) || value < 0) {
-      errors.newElectricity = 'Số điện mới không hợp lệ';
+    if (!Number.isFinite(value) || value < 0 || !Number.isInteger(value)) {
+      errors.newElectricity = 'Số điện mới phải là số nguyên không âm';
     } else if (value < Number(row.oldElectricity)) {
       errors.newElectricity = `Điện mới phải >= ${row.oldElectricity}`;
     }
@@ -85,6 +85,9 @@ const utilitySlice = createSlice({
       const { roomId, field, value } = action.payload;
       const row = state.rows.find((r) => r.roomId === roomId);
       if (row) {
+        if (row[field] !== value) {
+          row.isSaved = false;
+        }
         row[field] = value;
         const errors = validateRow(row);
         if (Object.keys(errors).length > 0) {
@@ -115,6 +118,7 @@ const utilitySlice = createSlice({
           return;
         }
         state.loading = false;
+        state.rows = [];
         state.statusMessage = { type: 'error', text: action.payload };
       })
       .addCase(saveBulkUtilities.pending, (state) => {
@@ -123,6 +127,12 @@ const utilitySlice = createSlice({
       })
       .addCase(saveBulkUtilities.fulfilled, (state, action) => {
         state.saving = false;
+        if (
+          action.meta.arg.month !== state.month ||
+          action.meta.arg.year !== state.year
+        ) {
+          return;
+        }
         state.rowErrors = {};
         state.rows.forEach((row) => {
           if (row.newElectricity !== '' && row.newWater !== '') {
@@ -133,6 +143,12 @@ const utilitySlice = createSlice({
       })
       .addCase(saveBulkUtilities.rejected, (state, action) => {
         state.saving = false;
+        if (
+          action.meta.arg.month !== state.month ||
+          action.meta.arg.year !== state.year
+        ) {
+          return;
+        }
         const payload = action.payload || {};
         if (payload.rowErrors) {
           state.rowErrors = payload.rowErrors;

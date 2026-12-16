@@ -66,7 +66,7 @@ export const getUtilitiesForMonth = async (req, res) => {
 // POST /api/utilities/bulk
 export const bulkSaveUtilities = async (req, res) => {
   try {
-    const { month, year, readings } = req.body;
+    const { month, year, readings } = req.body ?? {};
     const monthNumber = Number(month);
     const yearNumber = Number(year);
 
@@ -115,12 +115,27 @@ export const bulkSaveUtilities = async (req, res) => {
     const currentMap = new Map(currentReadings.map((item) => [String(item.roomId), item]));
     const prevMap = new Map(prevReadings.map((item) => [String(item.roomId), item]));
 
-    for (const row of readings) {
+    for (const [index, row] of readings.entries()) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        rowErrors[`invalid-row-${index}`] = {
+          newElectricity: 'Dữ liệu phòng không hợp lệ.',
+        };
+        continue;
+      }
+
       const { roomId, newElectricity, newWater } = row;
       const errors = {};
 
-      const isElecEmpty = newElectricity === '' || newElectricity === null || newElectricity === undefined;
-      const isWaterEmpty = newWater === '' || newWater === null || newWater === undefined;
+      const isElecEmpty =
+        newElectricity === '' ||
+        newElectricity === null ||
+        newElectricity === undefined ||
+        (typeof newElectricity === 'string' && newElectricity.trim() === '');
+      const isWaterEmpty =
+        newWater === '' ||
+        newWater === null ||
+        newWater === undefined ||
+        (typeof newWater === 'string' && newWater.trim() === '');
       const roomIdString = String(roomId || '');
 
       if (seenRoomIds.has(roomIdString)) {
@@ -154,11 +169,24 @@ export const bulkSaveUtilities = async (req, res) => {
 
       if (isElecEmpty && isWaterEmpty) continue;
 
-      if (isElecEmpty || !Number.isFinite(newElecNum) || newElecNum < 0 || newElecNum < oldElecNum) {
-        errors.newElectricity = `Số điện mới (${isElecEmpty ? 'trống' : newElecNum}) phải >= số cũ (${oldElecNum})`;
+      if (
+        isElecEmpty ||
+        !['number', 'string'].includes(typeof newElectricity) ||
+        !Number.isFinite(newElecNum) ||
+        !Number.isInteger(newElecNum) ||
+        newElecNum < 0 ||
+        newElecNum < oldElecNum
+      ) {
+        errors.newElectricity = `Số điện mới (${isElecEmpty ? 'trống' : newElecNum}) phải là số nguyên không âm và >= số cũ (${oldElecNum})`;
       }
 
-      if (isWaterEmpty || !Number.isFinite(newWaterNum) || newWaterNum < 0 || newWaterNum < oldWaterNum) {
+      if (
+        isWaterEmpty ||
+        !['number', 'string'].includes(typeof newWater) ||
+        !Number.isFinite(newWaterNum) ||
+        newWaterNum < 0 ||
+        newWaterNum < oldWaterNum
+      ) {
         errors.newWater = `Số nước mới (${isWaterEmpty ? 'trống' : newWaterNum}) phải >= số cũ (${oldWaterNum})`;
       }
 

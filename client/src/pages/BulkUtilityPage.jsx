@@ -192,6 +192,7 @@ export default function BulkUtilityPage() {
                                 type="number"
                                 min="0"
                                 step="1"
+                                disabled={saving}
                                 value={row.newElectricity}
                                 placeholder="Nhập số"
                                 onChange={(e) =>
@@ -220,6 +221,7 @@ export default function BulkUtilityPage() {
                                 type="number"
                                 min="0"
                                 step="0.1"
+                                disabled={saving}
                                 value={row.newWater}
                                 placeholder="Nhập số"
                                 onChange={(e) =>
