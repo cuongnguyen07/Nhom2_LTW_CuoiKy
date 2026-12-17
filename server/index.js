@@ -12,6 +12,8 @@ import invoiceDevRoutes from './routes/invoiceDevRoutes.js';
 import houseRoutes from './routes/houseRoutes.js';
 import roomRoutes from './routes/roomRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
+import maintenanceRoutes from './routes/maintenanceRoutes.js';
 
 
 dotenv.config();
@@ -33,6 +35,8 @@ app.use('/api/contracts', contractRoutes);
 app.use('/api/houses', houseRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/contacts', contactRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/maintenance-requests', maintenanceRoutes);
 
 if (process.env.NODE_ENV !== 'production') {
   app.use('/api/dev-auth', devAuthRoutes);

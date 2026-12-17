@@ -14,11 +14,18 @@ export const listInvoices = async (req, res, next) => {
     let ownedRoomIds = null;
     if (req.user.role === 'tenant') {
       filter.tenantId = req.user._id;
+      if (roomId && mongoose.isValidObjectId(roomId)) {
+        filter.roomId = roomId;
+      }
     } else {
       const houses = await BoardingHouse.find({ landlordId: req.user._id }).select('_id');
       const rooms = await Room.find({ boardingHouseId: { $in: houses.map((h) => h._id) } }).select('_id');
-      ownedRoomIds = rooms.map((r) => r._id);
-      filter.roomId = { $in: ownedRoomIds };
+      const allowedRoomIds = rooms.map((r) => String(r._id));
+      if (roomId && mongoose.isValidObjectId(roomId)) {
+        filter.roomId = allowedRoomIds.includes(String(roomId)) ? roomId : { $in: [] };
+      } else {
+        filter.roomId = { $in: rooms.map((r) => r._id) };
+      }
     }
 
     if (status && ['Chưa thu', 'Đã thu'].includes(status)) {
@@ -26,12 +33,6 @@ export const listInvoices = async (req, res, next) => {
     }
     if (month) filter.month = Number(month);
     if (year) filter.year = Number(year);
-    if (roomId && mongoose.isValidObjectId(roomId)) {
-      if (ownedRoomIds && !ownedRoomIds.some((id) => String(id) === String(roomId))) {
-        throw new HttpError('Bạn không có quyền truy cập hóa đơn của dãy trọ khác', 403);
-      }
-      filter.roomId = roomId;
-    }
 
     const pageNum = Math.max(1, Number(page) || 1);
     const limitNum = Math.min(100, Math.max(1, Number(limit) || 10));

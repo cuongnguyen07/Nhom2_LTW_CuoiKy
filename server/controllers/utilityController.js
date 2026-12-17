@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Room from '../models/Room.js';
+import BoardingHouse from '../models/BoardingHouse.js';
 import UtilityReading from '../models/UtilityReading.js';
 
 export const getUtilitiesForMonth = async (req, res) => {
@@ -20,7 +21,12 @@ export const getUtilitiesForMonth = async (req, res) => {
     const prevMonth = month === 1 ? 12 : month - 1;
     const prevYear = month === 1 ? year - 1 : year;
 
+    const houseFilter = req.user?._id ? { landlordId: req.user._id } : {};
+    const landlordHouses = await BoardingHouse.find(houseFilter).select('_id').lean();
+    const landlordHouseIds = landlordHouses.map((h) => h._id);
+
     const occupiedRooms = await Room.find({
+      boardingHouseId: { $in: landlordHouseIds },
       status: { $in: ['Đang thuê', 'occupied', 'OCCUPIED'] },
     }).sort({ roomNumber: 1, name: 1 });
 
@@ -92,8 +98,13 @@ export const bulkSaveUtilities = async (req, res) => {
       .filter((roomId, index, ids) => ids.indexOf(roomId) === index);
     const validObjectIds = roomIds.filter((roomId) => mongoose.isValidObjectId(roomId));
 
+    const houseFilter = req.user?._id ? { landlordId: req.user._id } : {};
+    const landlordHouses = await BoardingHouse.find(houseFilter).select('_id').lean();
+    const landlordHouseIds = landlordHouses.map((h) => h._id);
+
     const occupiedRooms = await Room.find({
       _id: { $in: validObjectIds },
+      boardingHouseId: { $in: landlordHouseIds },
       status: { $in: ['Đang thuê', 'occupied', 'OCCUPIED'] },
     }).select('_id');
     const occupiedRoomIds = new Set(occupiedRooms.map((room) => String(room._id)));

@@ -14,7 +14,7 @@ const router = express.Router();
 
 const signDevToken = (user) => {
   if (!process.env.JWT_SECRET) {
-    throw new HttpError('Thiếu cấu hình JWT_SECRET trên máy chủ', 500);
+    throw new Error('Thiếu cấu hình JWT_SECRET trên máy chủ');
   }
   return jwt.sign(
     { userId: user._id.toString(), role: user.role, email: user.email },

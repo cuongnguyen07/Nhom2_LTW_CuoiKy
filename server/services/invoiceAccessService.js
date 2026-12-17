@@ -22,7 +22,7 @@ export const assertInvoiceAccess = (invoice, user) => {
 
   if (user.role === 'landlord') {
     const landlordId = invoice.roomId?.boardingHouseId?.landlordId;
-    if (landlordId && String(landlordId) !== String(user._id)) {
+    if (!landlordId || String(landlordId) !== String(user._id)) {
       throw new HttpError('Bạn không có quyền truy cập hóa đơn của dãy trọ khác', 403);
     }
   }
