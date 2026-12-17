@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 import connectDB from './config/db.js';
 import contractRoutes from './routes/contractRoutes.js';
 import devAuthRoutes from './routes/devAuthRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import tenantRoutes from './routes/tenantRoutes.js';
 
 dotenv.config();
 connectDB();
@@ -23,6 +25,8 @@ app.use('/api/contracts', contractRoutes);
 if (process.env.NODE_ENV !== 'production') {
   app.use('/api/dev-auth', devAuthRoutes);
 }
+app.use('/api/auth', authRoutes);
+app.use('/api/tenants', tenantRoutes);
 
 app.use((err, req, res, next) => {
   const statusCode = err.statusCode || 500;
