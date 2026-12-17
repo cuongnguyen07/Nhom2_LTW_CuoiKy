@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
@@ -7,6 +7,18 @@ import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import ProfilePage from './pages/ProfilePage';
 import TenantsPage from './pages/TenantsPage';
+import ContractsPage from './pages/landlord/ContractsPage';
+import MyRoomContractPage from './pages/tenant/MyRoomContractPage';
+
+function ContractsRoute() {
+  const { user } = useAuth();
+  return <ContractsPage currentUser={user} />;
+}
+
+function MyRoomContractRoute() {
+  const { user } = useAuth();
+  return <MyRoomContractPage currentUser={user} />;
+}
 
 export default function App() {
   return (
@@ -44,6 +56,39 @@ export default function App() {
               <ProtectedRoute roles={['landlord']}>
                 <Layout>
                   <TenantsPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/landlord/contracts"
+            element={
+              <ProtectedRoute roles={['landlord']}>
+                <Layout>
+                  <ContractsRoute />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tenant/my-contract"
+            element={
+              <ProtectedRoute roles={['tenant']}>
+                <Layout>
+                  <MyRoomContractRoute />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tenant/rooms/:roomId"
+            element={
+              <ProtectedRoute roles={['tenant']}>
+                <Layout>
+                  <MyRoomContractRoute />
                 </Layout>
               </ProtectedRoute>
             }
