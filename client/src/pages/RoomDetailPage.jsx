@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 
 const RoomDetailPage = ({ roomId, onBack }) => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const activeRoomId = roomId || id;
+
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -12,13 +17,13 @@ const RoomDetailPage = ({ roomId, onBack }) => {
   const [submitStatus, setSubmitStatus] = useState({ type: '', text: '' });
 
   useEffect(() => {
-    if (!roomId) return;
+    if (!activeRoomId) return;
 
     const fetchRoomDetail = async () => {
       try {
         setLoading(true);
         setError('');
-        const response = await fetch(`http://localhost:5000/api/rooms/${roomId}`);
+        const response = await fetch(`/api/rooms/${activeRoomId}`);
         if (!response.ok) {
           throw new Error('Không thể tải thông tin chi tiết phòng');
         }
@@ -32,7 +37,12 @@ const RoomDetailPage = ({ roomId, onBack }) => {
     };
 
     fetchRoomDetail();
-  }, [roomId]);
+  }, [activeRoomId]);
+
+  const handleBack = () => {
+    if (onBack) onBack();
+    else navigate('/rooms');
+  };
 
   const handleSubmitContact = async (e) => {
     e.preventDefault();
@@ -45,13 +55,11 @@ const RoomDetailPage = ({ roomId, onBack }) => {
 
     try {
       setSubmitting(true);
-      const response = await fetch('http://localhost:5000/api/contacts', {
+      const response = await fetch('/api/contacts', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          roomId,
+          roomId: activeRoomId,
           fullName: fullName.trim(),
           phone: phone.trim(),
           message: message.trim(),
@@ -71,10 +79,7 @@ const RoomDetailPage = ({ roomId, onBack }) => {
       setPhone('');
       setMessage('');
     } catch (err) {
-      setSubmitStatus({
-        type: 'error',
-        text: err.message || 'Không thể gửi liên hệ lúc này',
-      });
+      setSubmitStatus({ type: 'error', text: err.message || 'Không thể gửi liên hệ lúc này' });
     } finally {
       setSubmitting(false);
     }
@@ -82,23 +87,21 @@ const RoomDetailPage = ({ roomId, onBack }) => {
 
   return (
     <main style={{ maxWidth: '840px', margin: '0 auto', padding: '24px 16px', color: '#111' }}>
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          style={{
-            marginBottom: '16px',
-            padding: '6px 14px',
-            border: '1px solid #111',
-            borderRadius: '4px',
-            backgroundColor: '#fff',
-            color: '#111',
-            cursor: 'pointer',
-          }}
-        >
-          Quay lại danh sách
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={handleBack}
+        style={{
+          marginBottom: '16px',
+          padding: '6px 14px',
+          border: '1px solid #111',
+          borderRadius: '4px',
+          backgroundColor: '#fff',
+          color: '#111',
+          cursor: 'pointer',
+        }}
+      >
+        Quay lại danh sách
+      </button>
 
       {loading && <p>Đang tải thông tin phòng...</p>}
       {error && <p style={{ color: '#b00020' }}>{error}</p>}
@@ -113,7 +116,13 @@ const RoomDetailPage = ({ roomId, onBack }) => {
             backgroundColor: '#fff',
           }}
         >
-          <h1 style={{ marginBottom: '12px' }}>{`Phòng ${room.roomNumber}: ${room.title}`}</h1>
+          <h1 style={{ marginBottom: '12px' }}>{`Phòng ${room.roomNumber}`}</h1>
+          {room.boardingHouseId?.name && (
+            <p style={{ marginBottom: '8px' }}>
+              <strong>Dãy trọ:</strong>{' '}
+              {`${room.boardingHouseId.name}${room.boardingHouseId.address ? ` (${room.boardingHouseId.address})` : ''}`}
+            </p>
+          )}
           <p style={{ marginBottom: '8px' }}>
             <strong>Giá thuê:</strong> {`${room.price?.toLocaleString('vi-VN')} VNĐ/tháng`}
           </p>
@@ -121,7 +130,11 @@ const RoomDetailPage = ({ roomId, onBack }) => {
             <strong>Diện tích:</strong> {`${room.area} m²`}
           </p>
           <p style={{ marginBottom: '8px' }}>
-            <strong>Trạng thái:</strong> {room.status === 'available' ? 'Còn trống' : 'Đã thuê'}
+            <strong>Điện / Nước / Dịch vụ:</strong>{' '}
+            {`${room.electricityPrice?.toLocaleString('vi-VN')}đ/kWh · ${room.waterPrice?.toLocaleString('vi-VN')}đ/m³ · ${room.serviceFee?.toLocaleString('vi-VN')}đ/tháng`}
+          </p>
+          <p style={{ marginBottom: '8px' }}>
+            <strong>Trạng thái:</strong> {room.status}
           </p>
           {room.description && (
             <p style={{ marginTop: '12px', color: '#333' }}>

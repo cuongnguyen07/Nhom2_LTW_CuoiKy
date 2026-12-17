@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Building2, Eye, EyeOff, LogIn } from 'lucide-react';
+import { Building2, DoorOpen, Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
@@ -96,6 +96,16 @@ export default function LoginPage() {
             Đăng ký ngay
           </Link>
         </p>
+
+        <div className="mt-4 pt-4 border-t border-slate-100 text-center">
+          <Link
+            to="/rooms"
+            className="inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-700 hover:text-indigo-600 transition-colors"
+          >
+            <DoorOpen className="h-4 w-4" />
+            Xem danh sách phòng trống (không cần đăng nhập)
+          </Link>
+        </div>
       </div>
     </div>
   );

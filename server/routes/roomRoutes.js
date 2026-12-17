@@ -1,27 +1,44 @@
 import express from 'express';
 import Room from '../models/Room.js';
+import BoardingHouse from '../models/BoardingHouse.js';
+import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 router.get('/', async (req, res) => {
   try {
-    const { search, minPrice, maxPrice, minArea, maxArea, status, houseId, page, limit } = req.query;
+    const {
+      search,
+      minPrice,
+      maxPrice,
+      minArea,
+      maxArea,
+      status,
+      boardingHouseId,
+      houseId,
+      page,
+      limit,
+    } = req.query;
     const filter = {};
 
     if (status && status !== 'all') {
       filter.status = status;
     } else if (!status) {
-      filter.status = 'available';
+      filter.status = 'Trống';
     }
 
-    if (houseId) {
-      filter.houseId = houseId;
+    const targetHouseId = boardingHouseId || houseId;
+    if (targetHouseId) {
+      filter.boardingHouseId = targetHouseId;
     }
 
-    if (search) {
+    if (search && search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { roomNumber: { $regex: search, $options: 'i' } },
+        { roomNumber: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -42,7 +59,7 @@ router.get('/', async (req, res) => {
       const limitNum = Math.max(1, Number(limit) || 6);
       const total = await Room.countDocuments(filter);
       const rooms = await Room.find(filter)
-        .populate('houseId', 'name address')
+        .populate('boardingHouseId', 'name address')
         .sort({ createdAt: -1 })
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum);
@@ -56,79 +73,170 @@ router.get('/', async (req, res) => {
     }
 
     const rooms = await Room.find(filter)
-      .populate('houseId', 'name address')
+      .populate('boardingHouseId', 'name address')
       .sort({ createdAt: -1 });
 
     res.status(200).json(rooms);
   } catch (error) {
-    res.status(500).json({ message: 'Loi lay danh sach phong', error: error.message });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Tham số lọc không hợp lệ' });
+    }
+    res.status(500).json({ message: 'Lỗi lấy danh sách phòng', error: error.message });
   }
 });
 
 router.get('/:id', async (req, res) => {
   try {
-    const room = await Room.findById(req.params.id).populate('houseId', 'name address');
+    const room = await Room.findById(req.params.id).populate('boardingHouseId', 'name address');
     if (!room) {
-      return res.status(404).json({ message: 'Khong tim thay phong' });
+      return res.status(404).json({ message: 'Không tìm thấy phòng' });
     }
     res.status(200).json(room);
   } catch (error) {
     if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'ID phong khong hop le' });
+      return res.status(400).json({ message: 'ID phòng không hợp lệ' });
     }
-    res.status(500).json({ message: 'Loi server', error: error.message });
+    res.status(500).json({ message: 'Lỗi server', error: error.message });
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', protect, authorizeRoles('landlord'), async (req, res) => {
   try {
-    const { houseId, roomNumber, title, price, area, status, description } = req.body;
-    if (!roomNumber || !title || price == null || area == null) {
-      return res.status(400).json({ message: 'Vui long nhap day du so phong, tieu de, gia va dien tich' });
+    const {
+      boardingHouseId,
+      roomNumber,
+      price,
+      area,
+      electricityPrice,
+      waterPrice,
+      serviceFee,
+      status,
+      description,
+      images,
+    } = req.body;
+
+    if (!boardingHouseId || !roomNumber || price == null || area == null) {
+      return res.status(400).json({
+        message: 'Vui lòng nhập đầy đủ dãy trọ (boardingHouseId), số phòng, giá và diện tích',
+      });
+    }
+
+    const house = await BoardingHouse.findById(boardingHouseId);
+    if (!house) {
+      return res.status(404).json({ message: 'Không tìm thấy dãy trọ' });
+    }
+
+    if (house.landlordId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Bạn không có quyền thêm phòng vào dãy trọ này' });
     }
 
     const newRoom = await Room.create({
-      houseId,
+      boardingHouseId,
       roomNumber,
-      title,
       price,
       area,
-      status: status || 'available',
+      electricityPrice,
+      waterPrice,
+      serviceFee,
+      status: status || 'Trống',
       description,
+      images,
     });
 
     res.status(201).json(newRoom);
   } catch (error) {
-    res.status(500).json({ message: 'Loi tao phong moi', error: error.message });
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return res.status(400).json({ message: error.message });
+    }
+    res.status(500).json({ message: 'Lỗi tạo phòng mới', error: error.message });
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
   try {
-    const updatedRoom = await Room.findByIdAndUpdate(req.params.id, req.body, {
+    const existingRoom = await Room.findById(req.params.id);
+    if (!existingRoom) {
+      return res.status(404).json({ message: 'Không tìm thấy phòng để cập nhật' });
+    }
+
+    const currentHouse = await BoardingHouse.findById(existingRoom.boardingHouseId);
+    if (!currentHouse) {
+      return res.status(404).json({ message: 'Không tìm thấy dãy trọ của phòng này' });
+    }
+
+    if (currentHouse.landlordId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Bạn không có quyền chỉnh sửa phòng này' });
+    }
+
+    const allowedFields = [
+      'boardingHouseId',
+      'roomNumber',
+      'price',
+      'area',
+      'electricityPrice',
+      'waterPrice',
+      'serviceFee',
+      'status',
+      'description',
+      'images',
+    ];
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+
+    if (updates.boardingHouseId !== undefined) {
+      if (!String(updates.boardingHouseId).trim()) {
+        return res.status(400).json({ message: 'boardingHouseId không được để trống' });
+      }
+      if (String(updates.boardingHouseId) !== existingRoom.boardingHouseId.toString()) {
+        const targetHouse = await BoardingHouse.findById(updates.boardingHouseId);
+        if (!targetHouse) {
+          return res.status(404).json({ message: 'Không tìm thấy dãy trọ đích' });
+        }
+        if (targetHouse.landlordId.toString() !== req.user._id.toString()) {
+          return res.status(403).json({ message: 'Bạn không có quyền chuyển phòng sang dãy trọ này' });
+        }
+      }
+    }
+
+    const updatedRoom = await Room.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });
 
-    if (!updatedRoom) {
-      return res.status(404).json({ message: 'Khong tim thay phong de cap nhat' });
-    }
-
     res.status(200).json(updatedRoom);
   } catch (error) {
-    res.status(500).json({ message: 'Loi cap nhat phong', error: error.message });
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return res.status(400).json({ message: error.message });
+    }
+    res.status(500).json({ message: 'Lỗi cập nhật phòng', error: error.message });
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
   try {
-    const deletedRoom = await Room.findByIdAndDelete(req.params.id);
-    if (!deletedRoom) {
-      return res.status(404).json({ message: 'Khong tim thay phong de xoa' });
+    const existingRoom = await Room.findById(req.params.id);
+    if (!existingRoom) {
+      return res.status(404).json({ message: 'Không tìm thấy phòng để xóa' });
     }
-    res.status(200).json({ message: 'Da xoa phong thanh cong' });
+
+    const house = await BoardingHouse.findById(existingRoom.boardingHouseId);
+    if (!house) {
+      return res.status(404).json({ message: 'Không tìm thấy dãy trọ của phòng này' });
+    }
+
+    if (house.landlordId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Bạn không có quyền xóa phòng này' });
+    }
+
+    await Room.findByIdAndDelete(req.params.id);
+    res.status(200).json({ message: 'Đã xóa phòng thành công' });
   } catch (error) {
-    res.status(500).json({ message: 'Loi xoa phong', error: error.message });
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'ID phòng không hợp lệ' });
+    }
+    res.status(500).json({ message: 'Lỗi xóa phòng', error: error.message });
   }
 });
 
