@@ -37,6 +37,9 @@ export const wrapQuery = (resolvedValue) => ({
   limit() {
     return this;
   },
+  lean() {
+    return this;
+  },
   then(onFulfilled, onRejected) {
     return Promise.resolve(resolvedValue).then(onFulfilled, onRejected);
   },

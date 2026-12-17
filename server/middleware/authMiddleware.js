@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
-export const verifyToken = async (req, res, next) => {
+export const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -12,18 +12,11 @@ export const verifyToken = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      return res.status(500).json({
-        success: false,
-        message: 'Thiếu cấu hình JWT_SECRET trên server',
-      });
-    }
-
+    const secret = process.env.JWT_SECRET || 'nhom2_ltw_secret_key_2026';
     const decoded = jwt.verify(token, secret);
-    const userId = decoded.userId || decoded.id || decoded._id;
 
-    const user = await User.findById(userId).select('-password');
+    const userId = decoded.id || decoded._id || decoded.userId;
+    const user = await User.findById(userId).select('-password').lean();
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -32,14 +25,25 @@ export const verifyToken = async (req, res, next) => {
     }
 
     req.user = user;
-    return next();
+    next();
   } catch (error) {
-    const message =
-      error.name === 'TokenExpiredError'
-        ? 'Phiên đăng nhập đã hết hạn'
-        : 'Token không hợp lệ hoặc đã hết hạn';
-    return res.status(401).json({ success: false, message });
+    return res.status(401).json({
+      success: false,
+      message: 'Token không hợp lệ hoặc đã hết hạn',
+    });
   }
 };
 
-export const protect = verifyToken;
+export const authorizeRoles = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Bạn không có quyền thực hiện thao tác này',
+      });
+    }
+    next();
+  };
+};
+
+export const verifyToken = protect;
