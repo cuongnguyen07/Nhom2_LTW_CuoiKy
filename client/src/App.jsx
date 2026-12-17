@@ -9,6 +9,7 @@ import ProfilePage from './pages/ProfilePage';
 import TenantsPage from './pages/TenantsPage';
 import ContractsPage from './pages/landlord/ContractsPage';
 import MyRoomContractPage from './pages/tenant/MyRoomContractPage';
+import BulkUtilityPage from './pages/BulkUtilityPage.jsx';
 
 function ContractsRoute() {
   const { user } = useAuth();
@@ -93,6 +94,18 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+          <Route
+            path="/utilities"
+            element={
+              <ProtectedRoute roles={['landlord']}>
+                <Layout>
+                  <BulkUtilityPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
