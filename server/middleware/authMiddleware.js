@@ -45,3 +45,5 @@ export const authorizeRoles = (...allowedRoles) => {
     next();
   };
 };
+
+export const verifyToken = protect;

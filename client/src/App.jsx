@@ -10,6 +10,9 @@ import TenantsPage from './pages/TenantsPage';
 import ContractsPage from './pages/landlord/ContractsPage';
 import MyRoomContractPage from './pages/tenant/MyRoomContractPage';
 import BulkUtilityPage from './pages/BulkUtilityPage.jsx';
+import InvoicesPage from './pages/landlord/InvoicesPage.jsx';
+import TenantInvoicesPage from './pages/tenant/TenantInvoicesPage.jsx';
+import InvoiceDetailPage from './pages/invoices/InvoiceDetailPage.jsx';
 
 function ContractsRoute() {
   const { user } = useAuth();
@@ -19,6 +22,11 @@ function ContractsRoute() {
 function MyRoomContractRoute() {
   const { user } = useAuth();
   return <MyRoomContractPage currentUser={user} />;
+}
+
+function InvoiceDetailRoute() {
+  const { user } = useAuth();
+  return <InvoiceDetailPage currentUser={user} />;
 }
 
 export default function App() {
@@ -106,6 +114,38 @@ export default function App() {
             }
           />
 
+          <Route
+            path="/landlord/invoices"
+            element={
+              <ProtectedRoute roles={['landlord']}>
+                <Layout>
+                  <InvoicesPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tenant/invoices"
+            element={
+              <ProtectedRoute roles={['tenant']}>
+                <Layout>
+                  <TenantInvoicesPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/invoices/:id"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <InvoiceDetailRoute />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

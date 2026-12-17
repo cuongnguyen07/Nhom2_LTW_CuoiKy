@@ -7,6 +7,8 @@ import contractRoutes from './routes/contractRoutes.js';
 import devAuthRoutes from './routes/devAuthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import tenantRoutes from './routes/tenantRoutes.js';
+import invoiceRoutes from './routes/invoiceRoutes.js';
+import invoiceDevRoutes from './routes/invoiceDevRoutes.js';
 
 dotenv.config();
 
@@ -21,19 +23,34 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({ message: 'Server Quản lý nhà trọ đang hoạt động!' });
 });
 
+app.use('/api/invoices', invoiceRoutes);
 app.use('/api/utilities', utilityRoutes);
 app.use('/api/contracts', contractRoutes);
 if (process.env.NODE_ENV !== 'production') {
   app.use('/api/dev-auth', devAuthRoutes);
+  app.use('/api/invoice-dev', invoiceDevRoutes);
 }
 app.use('/api/auth', authRoutes);
 app.use('/api/tenants', tenantRoutes);
 
 app.use((err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || 500;
+  let message = err.message || 'Lỗi máy chủ nội bộ';
+
+  if (err.code === 11000) {
+    statusCode = 409;
+    message = 'Dữ liệu hóa đơn của phòng trong tháng này đã tồn tại';
+  } else if (err.name === 'CastError') {
+    statusCode = 400;
+    message = 'Mã ID không hợp lệ';
+  } else if (err.name === 'ValidationError') {
+    statusCode = 400;
+    message = Object.values(err.errors).map((e) => e.message).join('; ');
+  }
+
   res.status(statusCode).json({
     success: false,
-    message: err.message || 'Lỗi máy chủ nội bộ',
+    message,
   });
 });
 
@@ -44,4 +61,8 @@ const startServer = async () => {
   });
 };
 
-startServer();
+if (process.env.NODE_ENV !== 'test') {
+  startServer();
+}
+
+export default app;
