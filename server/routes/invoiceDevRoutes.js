@@ -8,14 +8,17 @@ import Contract from '../models/Contract.js';
 import UtilityReading from '../models/UtilityReading.js';
 import Invoice from '../models/Invoice.js';
 import { calculateInvoiceAmounts } from '../services/invoiceCalculator.js';
+import HttpError from '../utils/HttpError.js';
 
 const router = express.Router();
 
 const signDevToken = (user) => {
-  const secret = process.env.JWT_SECRET || 'nhom2_ltw_secret_key_2026';
+  if (!process.env.JWT_SECRET) {
+    throw new HttpError('Thiếu cấu hình JWT_SECRET trên máy chủ', 500);
+  }
   return jwt.sign(
     { userId: user._id.toString(), role: user.role, email: user.email },
-    secret,
+    process.env.JWT_SECRET,
     { expiresIn: '1h' }
   );
 };
