@@ -1,0 +1,86 @@
+HỢP ĐỒNG TÍCH HỢP VÀ PHÂN CÔNG — NGUYỄN NHẬT HOÀNG
+
+1. Thống nhất model với các thành viên trước khi merge
+   User: _id, name, role (landlord|tenant); ánh xạ req.user._id và req.user.role.
+   Room: _id, name, landlordId, status (available|occupied|maintenance).
+   Contract: roomId, tenantId, status (active|ended), startDate, endDate.
+   Invoice: roomId, tenantId, total (VNĐ), status (unpaid|paid), paidAt (Date).
+   MaintenanceRequest và Upload là hai collection của module Hoàng.
+   Nếu nhóm dùng ownerId thay landlordId hoặc userId thay tenantId, sửa toàn bộ
+   truy vấn tương ứng và chạy lại test 403. Không lưu 2 model cùng collection.
+
+2. Backend
+   Giữ model shared của nhóm; chỉ thêm hai schema riêng trong server/models.js.
+   Import model chung vào repairs.js và dashboard.js, không copy nguyên các schema mẫu.
+   Mount /api/maintenance-requests, /api/uploads, /api/dashboard sau verifyToken.
+   Middleware nhóm phải xác thực chữ ký JWT và tải role đáng tin cậy từ server.
+   Không dùng req.body.userId/role hoặc header role do client tùy ý gửi.
+   Giữ kiểm tra tenantId và Room.landlordId bên trong mỗi handler.
+   GET /api/rooms ở module này chỉ phục vụ danh sách phòng đã được cấp quyền.
+   Nếu trùng route của nhóm, bổ sung view=assigned hoặc tách /api/my-rooms.
+   GET /api/invoices/:id là mẫu phối hợp: chuyển điều kiện quyền sang controller
+   hóa đơn của nhóm, không mount hai router trùng đường dẫn.
+
+3. Frontend
+   Ghép route /repairs, /repairs/new, /repairs/:id, /dashboard vào layout nhóm.
+   Dùng lại AuthContext/Button/FormInput/BadgeStatus của nhóm khi phù hợp.
+   ProtectedRoute chỉ hỗ trợ UX; API vẫn phải kiểm tra quyền thật.
+   api.js dùng cookie cùng origin. Nếu nhóm dùng bearer token, sửa transport và
+   requireAuth đồng bộ; giữ nguyên kiểm tra quyền sở hữu ở server.
+   Đưa các class CSS vào namespace/module nếu stylesheet của nhóm có trùng tên.
+
+4. Các phần cần phối hợp trong bảng ảnh
+   Hooks và MongoDB: Hoàng cung cấp useFetch/useDebounce và aggregation dashboard.
+   Ràng buộc hợp đồng: module Hoàng kiểm tra hợp đồng còn hiệu lực khi tạo/sửa yêu cầu;
+   tạo hợp đồng trùng phòng phải được xử lý trong module hợp đồng của người phụ trách.
+   HTTP 403 hóa đơn: có handler và test tự động A/B để nhóm ghép vào invoice API.
+   Nâng cao: có biểu đồ 12 tháng và cấu hình cùng origin để triển khai online.
+   PDF hóa đơn/email tự động: chưa có trong module này; thống nhất người thực hiện
+   giữa Bùi Huy Hoàng, Nguyễn Nhật Hoàng và Nguyễn Việt Cường trước khi chốt nhóm.
+   Bùi Công Khải tổng hợp báo cáo; Nguyễn Việt Cường chốt ma trận API.
+
+5. Tiêu chí chung không được kết luận thay cho cả nhóm
+   Module có hơn 15 component/hook chức năng, nhưng cần kiểm tra tổng component
+   tái sử dụng của dự án sau khi ghép; không đếm trang/hook như component chung.
+   Các component tái sử dụng chính: Button, Feedback, FormInput, StatusBadge,
+   PageTitle, EmptyState, Pagination, RepairCard, SummaryCard, ImageUploader,
+   RevenueChart. Cả nhóm cần tối thiểu 15 component tái sử dụng theo bảng.
+   Context cho auth/theme có sẵn. Redux điện nước thuộc module Vũ Minh Quân.
+   Module dùng 6 collections mẫu, không thay cho thiết kế 7 collections toàn nhóm.
+   Chưa đo Lighthouse; chưa xác nhận điểm accessibility 100 hoặc bảo mật production.
+   Chưa có video demo, URL repo/PR hoặc URL deploy vì chưa tích hợp repo hoặc hosting của nhóm.
+
+6. Trình tự ghép đề xuất
+   a. Chốt tên trường và enum dùng chung.
+   b. Đưa schema MaintenanceRequest/Upload và index vào backend nhóm.
+   c. Ghép routes, auth adapter và xử lý lỗi JSON thống nhất.
+   d. Ghép trang React, hooks, navigation và quyền theo vai trò.
+   e. Chạy lint, build, npm test và Postman trên nhánh tích hợp.
+   f. Kiểm tra tài khoản A/B, chủ trọ khác, hợp đồng hết hạn và hóa đơn chéo phòng.
+   g. Chụp lại giao diện trên dữ liệu dự án chung; bổ sung repo/deploy thật và quay demo.
+
+7. Tài liệu đã đối chiếu
+   Bảng ảnh phân công, báo cáo và tiêu chí nghiệm thu do người dùng gửi.
+   1. HTML%2C CSS%2C JS.pptx: nền tảng HTML/CSS/JS.
+   4. Json.pptx: dữ liệu JSON và trao đổi dữ liệu.
+   Buoi5_DOM_SuKien_Form.pptx: sự kiện, preventDefault, validate form.
+   Buoi6_BatDongBo_AJAX_TypeScript.pptx: async/await, fetch, res.ok, loading/error.
+   Buoi7_SPA_React_CoBan.pptx: component, props, JSX, danh sách/key.
+   Buoi8_ClassComponent_Lifecycle_Form.pptx: controlled form và lifecycle.
+   Buoi9_ReactHooks.pptx: useState/useEffect/useRef/useContext, custom hook.
+   Yêu cầu MongoDB trong bảng ảnh được ưu tiên so với lưu JSON mẫu ở Buổi 9.
+   TypeScript là nội dung bài học, bảng ảnh không bắt buộc; mã nguồn dùng ES6+ và JSX.
+   Tài liệu tham khảo kỹ thuật:
+   https://react.dev/reference/react/useEffect
+   https://mongoosejs.com/docs/api/aggregate.html
+   https://expressjs.com/en/resources/middleware/multer/
+
+8. Cập nhật theo hướng dẫn Git nhóm
+   client/ và server/ có package.json và package-lock.json riêng.
+   Chạy npm install và npm run dev trong từng thư mục, ở hai terminal.
+   Backend dev: 5000; frontend: http://localhost:5173.
+   Biến cấu hình server/.env: PORT, MONGO_URI, JWT_SECRET, CLIENT_URL.
+   Không chép thông tin kết nối thật từ tài liệu vào file được commit.
+   Repo tham khảo: https://github.com/cuongnguyen07/Nhom2_LTW_CuoiKy
+   Nhánh của Hoàng: feat/dashboard-repairs. Chưa push hoặc sửa repo tham khảo.
+   Báo cáo Word/PDF được giao riêng; gói code mới không có reports/.
