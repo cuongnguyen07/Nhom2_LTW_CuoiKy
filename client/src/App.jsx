@@ -13,6 +13,9 @@ import BulkUtilityPage from './pages/BulkUtilityPage.jsx';
 import InvoicesPage from './pages/landlord/InvoicesPage.jsx';
 import TenantInvoicesPage from './pages/tenant/TenantInvoicesPage.jsx';
 import InvoiceDetailPage from './pages/invoices/InvoiceDetailPage.jsx';
+import PublicRoomsPage from './pages/PublicRoomsPage.jsx';
+import RoomDetailPage from './pages/RoomDetailPage.jsx';
+
 
 function ContractsRoute() {
   const { user } = useAuth();
@@ -36,6 +39,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/rooms" element={<PublicRoomsPage />} />
+          <Route path="/rooms/:id" element={<RoomDetailPage />} />
 
           <Route
             path="/"

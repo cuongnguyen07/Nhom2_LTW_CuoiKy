@@ -9,6 +9,10 @@ import authRoutes from './routes/authRoutes.js';
 import tenantRoutes from './routes/tenantRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
 import invoiceDevRoutes from './routes/invoiceDevRoutes.js';
+import houseRoutes from './routes/houseRoutes.js';
+import roomRoutes from './routes/roomRoutes.js';
+import contactRoutes from './routes/contactRoutes.js';
+
 
 dotenv.config();
 
@@ -26,6 +30,10 @@ app.get('/api/health', (req, res) => {
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/utilities', utilityRoutes);
 app.use('/api/contracts', contractRoutes);
+app.use('/api/houses', houseRoutes);
+app.use('/api/rooms', roomRoutes);
+app.use('/api/contacts', contactRoutes);
+
 if (process.env.NODE_ENV !== 'production') {
   app.use('/api/dev-auth', devAuthRoutes);
   app.use('/api/invoice-dev', invoiceDevRoutes);
@@ -39,7 +47,16 @@ app.use((err, req, res, next) => {
 
   if (err.code === 11000) {
     statusCode = 409;
-    message = 'Dữ liệu hóa đơn của phòng trong tháng này đã tồn tại';
+    const dupFields = Object.keys(err.keyPattern || err.keyValue || {});
+    if (dupFields.includes('email')) {
+      message = 'Email đã tồn tại trong hệ thống';
+    } else if (dupFields.includes('phone')) {
+      message = 'Số điện thoại đã tồn tại trong hệ thống';
+    } else if (dupFields.includes('month') && dupFields.includes('year')) {
+      message = 'Dữ liệu của phòng trong tháng này đã tồn tại';
+    } else {
+      message = 'Dữ liệu đã tồn tại trong hệ thống';
+    }
   } else if (err.name === 'CastError') {
     statusCode = 400;
     message = 'Mã ID không hợp lệ';

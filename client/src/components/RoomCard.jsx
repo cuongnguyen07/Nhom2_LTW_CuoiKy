@@ -1,5 +1,5 @@
 const RoomCard = ({ room, onViewDetail }) => {
-  const { _id, roomNumber, title, price, area, status } = room;
+  const { _id, roomNumber, price, area, status, boardingHouseId } = room;
 
   return (
     <article
@@ -12,12 +12,16 @@ const RoomCard = ({ room, onViewDetail }) => {
         gap: '8px',
       }}
     >
-      <h3>{`Phòng ${roomNumber}: ${title}`}</h3>
+      <h3>{`Phòng ${roomNumber}`}</h3>
+      {boardingHouseId?.name && (
+        <p style={{ color: '#555', fontSize: '14px' }}>
+          {`${boardingHouseId.name}${boardingHouseId.address ? ` — ${boardingHouseId.address}` : ''}`}
+        </p>
+      )}
       <p>{`Giá thuê: ${price?.toLocaleString('vi-VN')} VNĐ/tháng`}</p>
       <p>{`Diện tích: ${area} m²`}</p>
-      <p>{`Trạng thái: ${status === 'available' ? 'Còn trống' : 'Đã thuê'}`}</p>
+      <p>{`Trạng thái: ${status || 'Trống'}`}</p>
 
-      {/* TODO: Chuyen sang dung Link toi /rooms/:id sau khi ghep React Router */}
       <button type="button" onClick={() => onViewDetail && onViewDetail(_id)}>
         Xem chi tiết
       </button>

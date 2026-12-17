@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import useDebounce from '../hooks/useDebounce';
 import RoomCard from '../components/RoomCard';
 
 const PublicRoomsPage = ({ onSelectRoom }) => {
+  const navigate = useNavigate();
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,7 +20,7 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
       try {
         setLoading(true);
         setError('');
-        const response = await fetch('http://localhost:5000/api/rooms');
+        const response = await fetch('/api/rooms');
         if (!response.ok) {
           throw new Error('Không thể tải danh sách phòng trọ');
         }
@@ -38,25 +40,27 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
     const keyword = debouncedSearch.trim().toLowerCase();
     const matchKeyword =
       !keyword ||
-      room.title?.toLowerCase().includes(keyword) ||
-      room.roomNumber?.toLowerCase().includes(keyword);
+      room.roomNumber?.toLowerCase().includes(keyword) ||
+      room.description?.toLowerCase().includes(keyword) ||
+      room.boardingHouseId?.name?.toLowerCase().includes(keyword) ||
+      room.boardingHouseId?.address?.toLowerCase().includes(keyword);
 
-    const matchPrice =
-      !maxPrice || Number(room.price) <= Number(maxPrice);
-
+    const matchPrice = !maxPrice || Number(room.price) <= Number(maxPrice);
     return matchKeyword && matchPrice;
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredRooms.length / itemsPerPage));
-  const paginatedRooms = filteredRooms.slice(
-    (page - 1) * itemsPerPage,
-    page * itemsPerPage
-  );
+  const paginatedRooms = filteredRooms.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const handleResetFilter = () => {
     setSearchTerm('');
     setMaxPrice('');
     setPage(1);
+  };
+
+  const handleViewDetail = (id) => {
+    if (onSelectRoom) onSelectRoom(id);
+    else navigate(`/rooms/${id}`);
   };
 
   return (
@@ -80,7 +84,7 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
       >
         <input
           type="text"
-          placeholder="Tìm theo tên hoặc số phòng..."
+          placeholder="Tìm theo số phòng, dãy trọ, địa chỉ..."
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
@@ -118,10 +122,7 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
 
       {loading && <p>Đang tải danh sách phòng...</p>}
       {error && <p style={{ color: '#b00020' }}>{error}</p>}
-
-      {!loading && !error && paginatedRooms.length === 0 && (
-        <p>Không tìm thấy phòng trọ nào phù hợp.</p>
-      )}
+      {!loading && !error && paginatedRooms.length === 0 && <p>Không tìm thấy phòng trọ nào phù hợp.</p>}
 
       {!loading && !error && paginatedRooms.length > 0 && (
         <section
@@ -132,11 +133,7 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
           }}
         >
           {paginatedRooms.map((room) => (
-            <RoomCard
-              key={room._id}
-              room={room}
-              onViewDetail={(id) => onSelectRoom && onSelectRoom(id)}
-            />
+            <RoomCard key={room._id} room={room} onViewDetail={handleViewDetail} />
           ))}
         </section>
       )}

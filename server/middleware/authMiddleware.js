@@ -3,6 +3,13 @@ import User from '../models/User.js';
 
 export const protect = async (req, res, next) => {
   try {
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: 'Thiếu cấu hình JWT_SECRET trên máy chủ',
+      });
+    }
+
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
@@ -12,8 +19,7 @@ export const protect = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const secret = process.env.JWT_SECRET || 'nhom2_ltw_secret_key_2026';
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const userId = decoded.id || decoded._id || decoded.userId;
     const user = await User.findById(userId).select('-password').lean();

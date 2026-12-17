@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Building2, Home, LogOut, UserCircle, Users } from 'lucide-react';
+import { Building2, DoorOpen, Home, LogOut, UserCircle, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Layout({ children }) {
@@ -37,6 +37,11 @@ export default function Layout({ children }) {
           <NavLink to="/" end className={navLinkClass}>
             <Home className="h-4 w-4" />
             Tổng quan
+          </NavLink>
+
+          <NavLink to="/rooms" className={navLinkClass}>
+            <DoorOpen className="h-4 w-4" />
+            Danh sách phòng
           </NavLink>
 
           {isLandlord && (

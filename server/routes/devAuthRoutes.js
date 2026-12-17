@@ -137,8 +137,10 @@ router.post('/login', async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản demo' });
     }
 
-    const secret = process.env.JWT_SECRET || 'nhom2_ltw_secret_key_2026';
-    const token = jwt.sign({ id: user._id, role: user.role }, secret, { expiresIn: '1d' });
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({ success: false, message: 'Thiếu cấu hình JWT_SECRET trên máy chủ' });
+    }
+    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1d' });
 
     res.status(200).json({
       success: true,
