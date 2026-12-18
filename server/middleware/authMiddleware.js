@@ -52,4 +52,5 @@ export const authorizeRoles = (...allowedRoles) => {
   };
 };
 
+export const authorize = authorizeRoles;
 export const verifyToken = protect;

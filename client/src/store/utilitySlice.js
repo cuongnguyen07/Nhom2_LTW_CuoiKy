@@ -1,14 +1,11 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
-
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
-const API_URL = `${API_BASE_URL}/api/utilities`;
+import api from '../services/api';
 
 export const fetchUtilities = createAsyncThunk(
   'utilities/fetchUtilities',
   async ({ month, year }, { rejectWithValue }) => {
     try {
-      const res = await axios.get(`${API_URL}?month=${month}&year=${year}`);
+      const res = await api.get('/utilities', { params: { month, year } });
       return res.data;
     } catch (err) {
       return rejectWithValue(err.response?.data?.message || 'Không thể tải dữ liệu');
@@ -20,7 +17,7 @@ export const saveBulkUtilities = createAsyncThunk(
   'utilities/saveBulkUtilities',
   async ({ month, year, readings }, { rejectWithValue }) => {
     try {
-      const res = await axios.post(`${API_URL}/bulk`, { month, year, readings });
+      const res = await api.post('/utilities/bulk', { month, year, readings });
       return res.data;
     } catch (err) {
       return rejectWithValue(err.response?.data || { message: 'Lỗi khi lưu dữ liệu' });

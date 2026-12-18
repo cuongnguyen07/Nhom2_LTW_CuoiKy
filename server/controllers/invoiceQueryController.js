@@ -11,12 +11,21 @@ export const listInvoices = async (req, res, next) => {
     const { status, month, year, roomId, page = 1, limit = 10 } = req.query;
     const filter = {};
 
+    let ownedRoomIds = null;
     if (req.user.role === 'tenant') {
       filter.tenantId = req.user._id;
+      if (roomId && mongoose.isValidObjectId(roomId)) {
+        filter.roomId = roomId;
+      }
     } else {
       const houses = await BoardingHouse.find({ landlordId: req.user._id }).select('_id');
       const rooms = await Room.find({ boardingHouseId: { $in: houses.map((h) => h._id) } }).select('_id');
-      filter.roomId = { $in: rooms.map((r) => r._id) };
+      const allowedRoomIds = rooms.map((r) => String(r._id));
+      if (roomId && mongoose.isValidObjectId(roomId)) {
+        filter.roomId = allowedRoomIds.includes(String(roomId)) ? roomId : { $in: [] };
+      } else {
+        filter.roomId = { $in: rooms.map((r) => r._id) };
+      }
     }
 
     if (status && ['Chưa thu', 'Đã thu'].includes(status)) {
@@ -24,9 +33,6 @@ export const listInvoices = async (req, res, next) => {
     }
     if (month) filter.month = Number(month);
     if (year) filter.year = Number(year);
-    if (roomId && mongoose.isValidObjectId(roomId)) {
-      filter.roomId = roomId;
-    }
 
     const pageNum = Math.max(1, Number(page) || 1);
     const limitNum = Math.min(100, Math.max(1, Number(limit) || 10));

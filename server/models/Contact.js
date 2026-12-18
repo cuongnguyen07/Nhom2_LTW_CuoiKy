@@ -8,6 +8,7 @@ const contactSchema = new mongoose.Schema(
     email: { type: String, trim: true, default: '' },
     message: { type: String, default: '' },
     isContacted: { type: Boolean, default: false },
+    isAccepted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

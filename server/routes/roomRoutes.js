@@ -1,4 +1,6 @@
 import express from 'express';
+import Contact from '../models/Contact.js';
+import Contract from '../models/Contract.js';
 import Room from '../models/Room.js';
 import BoardingHouse from '../models/BoardingHouse.js';
 import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
@@ -23,7 +25,9 @@ router.get('/', async (req, res) => {
     } = req.query;
     const filter = {};
 
-    if (status && status !== 'all') {
+    if (status === 'public') {
+      filter.status = { $in: ['Trống', 'Đang thuê'] };
+    } else if (status && status !== 'all') {
       filter.status = status;
     } else if (!status) {
       filter.status = 'Trống';
@@ -82,6 +86,57 @@ router.get('/', async (req, res) => {
       return res.status(400).json({ message: 'Tham số lọc không hợp lệ' });
     }
     res.status(500).json({ message: 'Lỗi lấy danh sách phòng', error: error.message });
+  }
+});
+
+router.post('/reconcile-stale-status', protect, authorizeRoles('landlord'), async (req, res) => {
+  try {
+    const houseIds = await BoardingHouse.find({ landlordId: req.user._id }).distinct('_id');
+    const occupiedRooms = await Room.find({
+      boardingHouseId: { $in: houseIds },
+      status: 'Đang thuê',
+    })
+      .select('_id acceptedContactId')
+      .lean();
+
+    if (occupiedRooms.length === 0) {
+      return res.status(200).json({ resetCount: 0 });
+    }
+
+    const roomIds = occupiedRooms.map((room) => room._id);
+    const [contractRoomIds, acceptedContactRoomIds] = await Promise.all([
+      Contract.distinct('roomId', { roomId: { $in: roomIds }, status: 'active' }),
+      Contact.distinct('roomId', { roomId: { $in: roomIds }, isAccepted: true }),
+    ]);
+    const protectedRoomIds = new Set([
+      ...contractRoomIds.map(String),
+      ...acceptedContactRoomIds.map(String),
+    ]);
+    const staleRoomIds = occupiedRooms
+      .filter(
+        (room) =>
+          !room.acceptedContactId &&
+          !protectedRoomIds.has(String(room._id))
+      )
+      .map((room) => room._id);
+
+    if (staleRoomIds.length === 0) {
+      return res.status(200).json({ resetCount: 0 });
+    }
+
+    const result = await Room.updateMany(
+      {
+        _id: { $in: staleRoomIds },
+        boardingHouseId: { $in: houseIds },
+        status: 'Đang thuê',
+        acceptedContactId: null,
+      },
+      { $set: { status: 'Trống', acceptedContactId: null } }
+    );
+
+    res.status(200).json({ resetCount: result.modifiedCount || 0 });
+  } catch (error) {
+    res.status(500).json({ message: 'Lỗi đồng bộ trạng thái phòng', error: error.message });
   }
 });
 
@@ -183,6 +238,9 @@ router.put('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
     const updates = {};
     for (const key of allowedFields) {
       if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    if (updates.status === 'Trống') {
+      updates.acceptedContactId = null;
     }
 
     if (updates.boardingHouseId !== undefined) {

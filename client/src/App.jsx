@@ -15,6 +15,7 @@ import TenantInvoicesPage from './pages/tenant/TenantInvoicesPage.jsx';
 import InvoiceDetailPage from './pages/invoices/InvoiceDetailPage.jsx';
 import PublicRoomsPage from './pages/PublicRoomsPage.jsx';
 import RoomDetailPage from './pages/RoomDetailPage.jsx';
+import RepairsPage from './pages/RepairsPage.jsx';
 
 
 function ContractsRoute() {
@@ -147,6 +148,17 @@ export default function App() {
               <ProtectedRoute>
                 <Layout>
                   <InvoiceDetailRoute />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/repairs"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <RepairsPage />
                 </Layout>
               </ProtectedRoute>
             }

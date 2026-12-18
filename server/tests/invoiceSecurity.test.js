@@ -4,6 +4,7 @@ import { IDS, signTestToken, wrapQuery, invokeExpressApp, buildSampleInvoiceB } 
 
 const { default: app } = await import('../index.js');
 const { default: User } = await import('../models/User.js');
+const { default: BoardingHouse } = await import('../models/BoardingHouse.js');
 const { default: Room } = await import('../models/Room.js');
 const { default: Contract } = await import('../models/Contract.js');
 const { default: UtilityReading } = await import('../models/UtilityReading.js');
@@ -131,5 +132,18 @@ describe('API Security & Validation Test (YC9, YC10, YC11)', () => {
 
     assert.equal(res.status, 201);
     assert.equal(captured.totalAmount, 3315000);
+  });
+
+  it('YC11: Chủ trọ lọc ?roomId= thuộc dãy trọ khác bị chặn 403 Forbidden', async () => {
+    mockAuthUsers();
+    mock.method(BoardingHouse, 'find', () => wrapQuery([{ _id: IDS.houseId }]));
+    mock.method(Room, 'find', () => wrapQuery([{ _id: IDS.roomAId }]));
+
+    const res = await invokeExpressApp(app, {
+      url: `/api/invoices?roomId=${IDS.roomBId}`,
+      headers: { Authorization: `Bearer ${landlordToken}` },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.json().success, false);
   });
 });

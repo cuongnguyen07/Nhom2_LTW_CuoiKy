@@ -1,9 +1,20 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Building2, DoorOpen, Home, LogOut, UserCircle, Users } from 'lucide-react';
+import {
+  Building2,
+  DoorOpen,
+  FileSignature,
+  Home,
+  LogOut,
+  Receipt,
+  UserCircle,
+  Users,
+  Wrench,
+  Zap,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Layout({ children }) {
-  const { user, isLandlord, logout } = useAuth();
+  const { user, isLandlord, isTenant, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -41,15 +52,47 @@ export default function Layout({ children }) {
 
           <NavLink to="/rooms" className={navLinkClass}>
             <DoorOpen className="h-4 w-4" />
-            Danh sách phòng
+            Danh sách phòng trống
           </NavLink>
 
           {isLandlord && (
-            <NavLink to="/tenants" className={navLinkClass}>
-              <Users className="h-4 w-4" />
-              Quản lý người thuê
-            </NavLink>
+            <>
+              <NavLink to="/tenants" className={navLinkClass}>
+                <Users className="h-4 w-4" />
+                Quản lý người thuê
+              </NavLink>
+              <NavLink to="/landlord/contracts" className={navLinkClass}>
+                <FileSignature className="h-4 w-4" />
+                Quản lý hợp đồng
+              </NavLink>
+              <NavLink to="/utilities" className={navLinkClass}>
+                <Zap className="h-4 w-4" />
+                Chỉ số điện – nước
+              </NavLink>
+              <NavLink to="/landlord/invoices" className={navLinkClass}>
+                <Receipt className="h-4 w-4" />
+                Quản lý hóa đơn
+              </NavLink>
+            </>
           )}
+
+          {isTenant && (
+            <>
+              <NavLink to="/tenant/my-contract" className={navLinkClass}>
+                <FileSignature className="h-4 w-4" />
+                Hợp đồng & Phòng
+              </NavLink>
+              <NavLink to="/tenant/invoices" className={navLinkClass}>
+                <Receipt className="h-4 w-4" />
+                Hóa đơn của tôi
+              </NavLink>
+            </>
+          )}
+
+          <NavLink to="/repairs" className={navLinkClass}>
+            <Wrench className="h-4 w-4" />
+            Yêu cầu sửa chữa
+          </NavLink>
 
           <NavLink to="/profile" className={navLinkClass}>
             <UserCircle className="h-4 w-4" />
