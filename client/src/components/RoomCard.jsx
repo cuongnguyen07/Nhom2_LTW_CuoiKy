@@ -1,5 +1,7 @@
 const RoomCard = ({ room, onViewDetail }) => {
   const { _id, roomNumber, price, area, status, boardingHouseId } = room;
+  const isOccupied = status === 'Đang thuê';
+  const displayStatus = isOccupied ? 'Đã có người thuê' : status || 'Trống';
 
   return (
     <article
@@ -20,11 +22,13 @@ const RoomCard = ({ room, onViewDetail }) => {
       )}
       <p>{`Giá thuê: ${price?.toLocaleString('vi-VN')} VNĐ/tháng`}</p>
       <p>{`Diện tích: ${area} m²`}</p>
-      <p>{`Trạng thái: ${status || 'Trống'}`}</p>
+      <p>{`Trạng thái: ${displayStatus}`}</p>
 
-      <button type="button" onClick={() => onViewDetail && onViewDetail(_id)}>
-        Xem chi tiết
-      </button>
+      {!isOccupied && (
+        <button type="button" onClick={() => onViewDetail && onViewDetail(_id)}>
+          Xem chi tiết
+        </button>
+      )}
     </article>
   );
 };

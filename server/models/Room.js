@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const roomSchema = new mongoose.Schema(
   {
     boardingHouseId: { type: mongoose.Schema.Types.ObjectId, ref: 'BoardingHouse', required: true },
+    acceptedContactId: { type: mongoose.Schema.Types.ObjectId, ref: 'Contact', default: null },
     roomNumber: { type: String, required: true, trim: true },
     price: { type: Number, required: true, min: 0 },
     area: { type: Number, required: true, min: 1 },

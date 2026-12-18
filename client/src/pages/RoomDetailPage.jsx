@@ -107,101 +107,121 @@ const RoomDetailPage = ({ roomId, onBack }) => {
       {error && <p style={{ color: '#b00020' }}>{error}</p>}
 
       {!loading && !error && room && (
-        <article
-          style={{
-            border: '1px solid #ddd',
-            borderRadius: '8px',
-            padding: '20px',
-            marginBottom: '24px',
-            backgroundColor: '#fff',
-          }}
-        >
-          <h1 style={{ marginBottom: '12px' }}>{`Phòng ${room.roomNumber}`}</h1>
-          {room.boardingHouseId?.name && (
-            <p style={{ marginBottom: '8px' }}>
-              <strong>Dãy trọ:</strong>{' '}
-              {`${room.boardingHouseId.name}${room.boardingHouseId.address ? ` (${room.boardingHouseId.address})` : ''}`}
-            </p>
-          )}
-          <p style={{ marginBottom: '8px' }}>
-            <strong>Giá thuê:</strong> {`${room.price?.toLocaleString('vi-VN')} VNĐ/tháng`}
-          </p>
-          <p style={{ marginBottom: '8px' }}>
-            <strong>Diện tích:</strong> {`${room.area} m²`}
-          </p>
-          <p style={{ marginBottom: '8px' }}>
-            <strong>Điện / Nước / Dịch vụ:</strong>{' '}
-            {`${room.electricityPrice?.toLocaleString('vi-VN')}đ/kWh · ${room.waterPrice?.toLocaleString('vi-VN')}đ/m³ · ${room.serviceFee?.toLocaleString('vi-VN')}đ/tháng`}
-          </p>
-          <p style={{ marginBottom: '8px' }}>
-            <strong>Trạng thái:</strong> {room.status}
-          </p>
-          {room.description && (
-            <p style={{ marginTop: '12px', color: '#333' }}>
-              <strong>Mô tả:</strong> {room.description}
-            </p>
-          )}
-        </article>
-      )}
-
-      <section
-        style={{
-          border: '1px solid #ddd',
-          borderRadius: '8px',
-          padding: '20px',
-          backgroundColor: '#fafafa',
-        }}
-      >
-        <h2 style={{ marginBottom: '16px' }}>Gửi liên hệ thuê phòng</h2>
-
-        <form onSubmit={handleSubmitContact} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <input
-            type="text"
-            placeholder="Họ và tên của bạn *"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            style={{ padding: '10px 12px', border: '1px solid #ccc', borderRadius: '4px' }}
-          />
-
-          <input
-            type="tel"
-            placeholder="Số điện thoại liên hệ *"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            style={{ padding: '10px 12px', border: '1px solid #ccc', borderRadius: '4px' }}
-          />
-
-          <textarea
-            rows="4"
-            placeholder="Lời nhắn cho chủ trọ (thời gian dự kiến chuyển vào, câu hỏi thêm...)"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            style={{ padding: '10px 12px', border: '1px solid #ccc', borderRadius: '4px', resize: 'vertical' }}
-          />
-
-          {submitStatus.text && (
-            <p style={{ color: submitStatus.type === 'error' ? '#b00020' : '#111', fontWeight: '500' }}>
-              {submitStatus.text}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
+        <>
+          <article
             style={{
-              padding: '10px 18px',
-              border: '1px solid #111',
-              borderRadius: '4px',
-              backgroundColor: '#111',
-              color: '#fff',
-              cursor: submitting ? 'not-allowed' : 'pointer',
-              alignSelf: 'flex-start',
+              border: '1px solid #ddd',
+              borderRadius: '8px',
+              padding: '20px',
+              marginBottom: '24px',
+              backgroundColor: '#fff',
             }}
           >
-            {submitting ? 'Đang gửi...' : 'Gửi thông tin liên hệ'}
-          </button>
-        </form>
-      </section>
+            <h1 style={{ marginBottom: '12px' }}>{`Phòng ${room.roomNumber}`}</h1>
+            {room.boardingHouseId?.name && (
+              <p style={{ marginBottom: '8px' }}>
+                <strong>Dãy trọ:</strong>{' '}
+                {`${room.boardingHouseId.name}${room.boardingHouseId.address ? ` (${room.boardingHouseId.address})` : ''}`}
+              </p>
+            )}
+            <p style={{ marginBottom: '8px' }}>
+              <strong>Giá thuê:</strong> {`${room.price?.toLocaleString('vi-VN')} VNĐ/tháng`}
+            </p>
+            <p style={{ marginBottom: '8px' }}>
+              <strong>Diện tích:</strong> {`${room.area} m²`}
+            </p>
+            <p style={{ marginBottom: '8px' }}>
+              <strong>Điện / Nước / Dịch vụ:</strong>{' '}
+              {`${room.electricityPrice?.toLocaleString('vi-VN')}đ/kWh · ${room.waterPrice?.toLocaleString('vi-VN')}đ/m³ · ${room.serviceFee?.toLocaleString('vi-VN')}đ/tháng`}
+            </p>
+            <p style={{ marginBottom: '8px' }}>
+              <strong>Trạng thái:</strong> {room.status === 'Đang thuê' ? 'Đã có người thuê' : room.status}
+            </p>
+            {room.description && (
+              <p style={{ marginTop: '12px', color: '#333' }}>
+                <strong>Mô tả:</strong> {room.description}
+              </p>
+            )}
+          </article>
+
+          {room.status === 'Trống' ? (
+            <section
+              style={{
+                border: '1px solid #ddd',
+                borderRadius: '8px',
+                padding: '20px',
+                backgroundColor: '#fafafa',
+              }}
+            >
+              <h2 style={{ marginBottom: '16px' }}>Gửi liên hệ thuê phòng</h2>
+
+              <form onSubmit={handleSubmitContact} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <input
+                  type="text"
+                  placeholder="Họ và tên của bạn *"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  style={{ padding: '10px 12px', border: '1px solid #ccc', borderRadius: '4px' }}
+                />
+
+                <input
+                  type="tel"
+                  placeholder="Số điện thoại liên hệ *"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  style={{ padding: '10px 12px', border: '1px solid #ccc', borderRadius: '4px' }}
+                />
+
+                <textarea
+                  rows="4"
+                  placeholder="Lời nhắn cho chủ trọ (thời gian dự kiến chuyển vào, câu hỏi thêm...)"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  style={{ padding: '10px 12px', border: '1px solid #ccc', borderRadius: '4px', resize: 'vertical' }}
+                />
+
+                {submitStatus.text && (
+                  <p style={{ color: submitStatus.type === 'error' ? '#b00020' : '#111', fontWeight: '500' }}>
+                    {submitStatus.text}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  style={{
+                    padding: '10px 18px',
+                    border: '1px solid #111',
+                    borderRadius: '4px',
+                    backgroundColor: '#111',
+                    color: '#fff',
+                    cursor: submitting ? 'not-allowed' : 'pointer',
+                    alignSelf: 'flex-start',
+                  }}
+                >
+                  {submitting ? 'Đang gửi...' : 'Gửi thông tin liên hệ'}
+                </button>
+              </form>
+            </section>
+          ) : (
+            <section
+              style={{
+                border: '1px solid #ddd',
+                borderRadius: '8px',
+                padding: '20px',
+                backgroundColor: '#fafafa',
+              }}
+            >
+              <h2 style={{ marginBottom: '8px' }}>Không thể gửi yêu cầu thuê</h2>
+              <p>
+                {room.status === 'Đang thuê'
+                  ? 'Phòng đã có người thuê.'
+                  : 'Phòng hiện không nhận yêu cầu thuê.'}
+              </p>
+            </section>
+          )}
+        </>
+      )}
     </main>
   );
 };

@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import Contact from '../models/Contact.js';
+import Contract from '../models/Contract.js';
 import Room from '../models/Room.js';
 import BoardingHouse from '../models/BoardingHouse.js';
 import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
@@ -26,9 +27,14 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ message: 'Số điện thoại không đúng định dạng' });
     }
 
-    const roomExists = await Room.exists({ _id: roomId });
-    if (!roomExists) {
+    const room = await Room.findById(roomId).select('status');
+    if (!room) {
       return res.status(404).json({ message: 'Không tìm thấy phòng trọ được chọn' });
+    }
+    if (room.status !== 'Trống') {
+      return res.status(409).json({
+        message: 'Phòng này đã có người thuê hoặc hiện không nhận yêu cầu thuê',
+      });
     }
 
     const newContact = await Contact.create({
@@ -61,7 +67,7 @@ router.get('/', protect, authorizeRoles('landlord'), async (req, res) => {
     const contacts = await Contact.find({ roomId: { $in: roomIds } })
       .populate({
         path: 'roomId',
-        select: 'roomNumber boardingHouseId',
+        select: 'roomNumber status boardingHouseId',
         populate: { path: 'boardingHouseId', select: 'name address' },
       })
       .sort({ createdAt: -1 });
@@ -90,8 +96,9 @@ router.patch('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
     }
 
     const { isContacted, status } = req.body;
-    let nextContacted = isContacted;
-    if (nextContacted === undefined && status !== undefined) {
+    const acceptingRequest = status === 'accepted';
+    let nextContacted = acceptingRequest ? true : isContacted;
+    if (!acceptingRequest && nextContacted === undefined && status !== undefined) {
       if (status === 'contacted') nextContacted = true;
       else if (status === 'pending') nextContacted = false;
       else return res.status(400).json({ message: 'Trạng thái xử lý không hợp lệ' });
@@ -99,6 +106,38 @@ router.patch('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
 
     if (typeof nextContacted !== 'boolean') {
       return res.status(400).json({ message: 'Trường isContacted phải là boolean' });
+    }
+
+    if (acceptingRequest && !contact.isAccepted) {
+      const [activeContract, anotherAcceptedContact] = await Promise.all([
+        Contract.exists({ roomId: room._id, status: 'active' }),
+        Contact.exists({
+          roomId: room._id,
+          isAccepted: true,
+          _id: { $ne: contact._id },
+        }),
+      ]);
+      if (activeContract) {
+        return res.status(409).json({ message: 'Phòng này đã có hợp đồng thuê' });
+      }
+      if (anotherAcceptedContact) {
+        return res.status(409).json({ message: 'Phòng này đã có yêu cầu thuê khác được duyệt' });
+      }
+      if (!['Trống', 'Đang thuê'].includes(room.status)) {
+        return res.status(409).json({ message: 'Phòng hiện không thể xác nhận cho thuê' });
+      }
+
+      const updatedRoom = await Room.findOneAndUpdate(
+        { _id: room._id, status: room.status, acceptedContactId: null },
+        { $set: { status: 'Đang thuê', acceptedContactId: contact._id } },
+        { returnDocument: 'after' }
+      );
+      if (!updatedRoom) {
+        return res.status(409).json({
+          message: 'Phòng vừa được cập nhật hoặc đã có người được duyệt; hãy tải lại danh sách',
+        });
+      }
+      contact.isAccepted = true;
     }
 
     contact.isContacted = nextContacted;
@@ -110,6 +149,73 @@ router.patch('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
       return res.status(400).json({ message: error.message });
     }
     res.status(500).json({ message: 'Lỗi cập nhật trạng thái liên hệ', error: error.message });
+  }
+});
+
+router.delete('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
+  try {
+    const contact = await Contact.findById(req.params.id);
+    if (!contact) {
+      return res.status(404).json({ message: 'Không tìm thấy yêu cầu liên hệ' });
+    }
+
+    const room = await Room.findById(contact.roomId);
+    if (!room) {
+      return res.status(404).json({ message: 'Không tìm thấy phòng của liên hệ này' });
+    }
+
+    const house = await BoardingHouse.findById(room.boardingHouseId);
+    if (!house || house.landlordId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Bạn không có quyền xóa yêu cầu này' });
+    }
+
+    const [activeContract, anotherAcceptedContact] = await Promise.all([
+      Contract.exists({ roomId: room._id, status: 'active' }),
+      Contact.findOne({
+        roomId: room._id,
+        isAccepted: true,
+        _id: { $ne: contact._id },
+      }).select('_id').lean(),
+    ]);
+
+    const assignedToAnotherContact =
+      room.acceptedContactId && String(room.acceptedContactId) !== String(contact._id);
+    let roomStatus = room.status;
+    if (
+      room.status === 'Đang thuê' &&
+      !activeContract &&
+      !anotherAcceptedContact &&
+      !assignedToAnotherContact
+    ) {
+      const releasedRoom = await Room.findOneAndUpdate(
+        {
+          _id: room._id,
+          status: 'Đang thuê',
+          acceptedContactId: room.acceptedContactId || null,
+        },
+        { $set: { status: 'Trống', acceptedContactId: null } },
+        { returnDocument: 'after' }
+      );
+      if (!releasedRoom) {
+        return res.status(409).json({
+          message: 'Trạng thái phòng đã thay đổi, hãy tải lại danh sách trước khi xóa',
+        });
+      }
+      roomStatus = releasedRoom.status;
+    } else if (String(room.acceptedContactId) === String(contact._id)) {
+      await Room.updateOne(
+        { _id: room._id, acceptedContactId: contact._id },
+        { $set: { acceptedContactId: anotherAcceptedContact?._id || null } }
+      );
+    }
+
+    await contact.deleteOne();
+    res.status(200).json({ message: 'Đã xóa yêu cầu liên hệ', roomStatus });
+  } catch (error) {
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Mã yêu cầu liên hệ không hợp lệ' });
+    }
+    res.status(500).json({ message: 'Lỗi xóa yêu cầu liên hệ', error: error.message });
   }
 });
 
