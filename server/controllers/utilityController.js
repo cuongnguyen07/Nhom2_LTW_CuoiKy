@@ -82,7 +82,6 @@ export const getUtilitiesForMonth = async (req, res) => {
   }
 };
 
-// POST /api/utilities/bulk
 export const bulkSaveUtilities = async (req, res) => {
   try {
     const { month, year, readings } = req.body ?? {};

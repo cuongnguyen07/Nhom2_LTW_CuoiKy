@@ -63,7 +63,7 @@ router.get('/', async (req, res) => {
       const limitNum = Math.max(1, Number(limit) || 6);
       const total = await Room.countDocuments(filter);
       const rooms = await Room.find(filter)
-        .populate('boardingHouseId', 'name address')
+        .populate('boardingHouseId', 'name address landlordId')
         .sort({ createdAt: -1 })
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum);
@@ -77,7 +77,7 @@ router.get('/', async (req, res) => {
     }
 
     const rooms = await Room.find(filter)
-      .populate('boardingHouseId', 'name address')
+      .populate('boardingHouseId', 'name address landlordId')
       .sort({ createdAt: -1 });
 
     res.status(200).json(rooms);
@@ -104,32 +104,28 @@ router.post('/reconcile-stale-status', protect, authorizeRoles('landlord'), asyn
     }
 
     const roomIds = occupiedRooms.map((room) => room._id);
-    const [contractRoomIds, acceptedContactRoomIds] = await Promise.all([
-      Contract.distinct('roomId', { roomId: { $in: roomIds }, status: 'active' }),
-      Contact.distinct('roomId', { roomId: { $in: roomIds }, isAccepted: true }),
-    ]);
-    const protectedRoomIds = new Set([
-      ...contractRoomIds.map(String),
-      ...acceptedContactRoomIds.map(String),
-    ]);
-    const staleRoomIds = occupiedRooms
-      .filter(
-        (room) =>
-          !room.acceptedContactId &&
-          !protectedRoomIds.has(String(room._id))
-      )
-      .map((room) => room._id);
+    const contractRoomIds = await Contract.distinct('roomId', {
+      roomId: { $in: roomIds },
+      status: 'active',
+    });
+    const protectedRoomIds = new Set(contractRoomIds.map(String));
+    const staleRooms = occupiedRooms.filter(
+      (room) => !protectedRoomIds.has(String(room._id))
+    );
 
-    if (staleRoomIds.length === 0) {
+    if (staleRooms.length === 0) {
       return res.status(200).json({ resetCount: 0 });
     }
 
     const result = await Room.updateMany(
       {
-        _id: { $in: staleRoomIds },
+        _id: { $in: staleRooms.map((room) => room._id) },
         boardingHouseId: { $in: houseIds },
         status: 'Đang thuê',
-        acceptedContactId: null,
+        $or: staleRooms.map((room) => ({
+          _id: room._id,
+          acceptedContactId: room.acceptedContactId || null,
+        })),
       },
       { $set: { status: 'Trống', acceptedContactId: null } }
     );
@@ -288,7 +284,24 @@ router.delete('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
       return res.status(403).json({ message: 'Bạn không có quyền xóa phòng này' });
     }
 
-    await Room.findByIdAndDelete(req.params.id);
+    if (existingRoom.status !== 'Trống') {
+      return res.status(409).json({ message: 'Chỉ có thể xóa phòng đang ở trạng thái Trống' });
+    }
+
+    const activeContract = await Contract.exists({ roomId: existingRoom._id, status: 'active' });
+    if (activeContract) {
+      return res.status(409).json({ message: 'Không thể xóa phòng đang có hợp đồng hiệu lực' });
+    }
+
+    const deletedRoom = await Room.findOneAndDelete({
+      _id: existingRoom._id,
+      status: 'Trống',
+    });
+    if (!deletedRoom) {
+      return res.status(409).json({ message: 'Trạng thái phòng đã thay đổi; hãy tải lại danh sách' });
+    }
+
+    await Contact.deleteMany({ roomId: deletedRoom._id });
     res.status(200).json({ message: 'Đã xóa phòng thành công' });
   } catch (error) {
     if (error.name === 'CastError') {

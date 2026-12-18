@@ -9,7 +9,6 @@ dashboardRouter.get('/', async (req, res) => {
   const year = Number(req.query.year ?? new Date().getFullYear());
   const { start, end } = yearWindow(year);
   const landlordId = ownerObjectId(req.user);
-  // Match ownership before reading invoices. No client-supplied landlord ID is trusted.
   const [rooms, revenue, repairs] = await Promise.all([
     Room.aggregate([{ $match: { landlordId } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
     Room.aggregate([
@@ -29,7 +28,6 @@ dashboardRouter.get('/', async (req, res) => {
   const totalRooms = rooms.reduce((sum, r) => sum + r.count, 0);
   res.json({ success: true, data: { year, totalRooms, availableRooms: byStatus.available ?? 0, occupiedRooms: byStatus.occupied ?? 0, maintenanceRooms: byStatus.maintenance ?? 0, occupancyRate: totalRooms ? Math.round((byStatus.occupied ?? 0) / totalRooms * 1000) / 10 : 0, collectedRevenue: months.reduce((sum, m) => sum + m.amount, 0), pendingRepairs: repairs.find(r => r._id === 'pending')?.count ?? 0, monthlyRevenue: months } });
 });
-// Integration contract for the group invoice module: always check resource ownership.
 invoiceRouter.get('/:id', async (req, res) => {
   objectId(req.params.id);
   const invoice = await Invoice.findById(req.params.id).lean();

@@ -15,6 +15,7 @@ import {
 import { getContractRoomDetail, getMyContracts } from '../../api/contractApi';
 import ContractStatusBadge from '../../components/contracts/ContractStatusBadge';
 import { formatCurrency, formatDate, getDaysRemaining } from '../../utils/format';
+import { getAuthToken } from '../../utils/authStorage';
 
 export default function MyRoomContractPage({ currentUser }) {
   const { roomId } = useParams();
@@ -25,7 +26,7 @@ export default function MyRoomContractPage({ currentUser }) {
   const [error, setError] = useState(null);
 
   const fetchMyData = useCallback(async () => {
-    if (!localStorage.getItem('token')) {
+    if (!getAuthToken()) {
       setLoading(false);
       return;
     }

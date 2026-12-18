@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Database, LogIn, ShieldCheck } from 'lucide-react';
 import { devLogin, getDevUsers, seedDemoData } from '../../api/contractApi';
+import { setAuthToken } from '../../utils/authStorage';
 
 export default function DevAuthBar({ currentUser, onUserChanged }) {
   const [users, setUsers] = useState([]);
@@ -31,7 +32,8 @@ export default function DevAuthBar({ currentUser, onUserChanged }) {
       if (!currentUser && seededUsers.length > 0) {
         const landlord = seededUsers.find((u) => u.role === 'landlord') || seededUsers[0];
         const loginRes = await devLogin(landlord._id);
-        localStorage.setItem('token', loginRes.token);
+        setAuthToken(loginRes.token);
+        sessionStorage.setItem('user', JSON.stringify(loginRes.user));
         localStorage.setItem('user', JSON.stringify(loginRes.user));
         onUserChanged(loginRes.user);
       }
@@ -49,7 +51,8 @@ export default function DevAuthBar({ currentUser, onUserChanged }) {
     setMessage('');
     try {
       const res = await devLogin(userId);
-      localStorage.setItem('token', res.token);
+      setAuthToken(res.token);
+      sessionStorage.setItem('user', JSON.stringify(res.user));
       localStorage.setItem('user', JSON.stringify(res.user));
       onUserChanged(res.user);
     } catch (err) {
