@@ -67,6 +67,7 @@ const utilitySlice = createSlice({
     month: new Date().getMonth() + 1,
     year: new Date().getFullYear(),
     rows: [],
+    electricityTiers: [],
     rowErrors: {},
     loading: false,
     saving: false,
@@ -109,6 +110,7 @@ const utilitySlice = createSlice({
         }
         state.loading = false;
         state.rows = action.payload.items;
+        state.electricityTiers = action.payload.electricityTiers || [];
       })
       .addCase(fetchUtilities.rejected, (state, action) => {
         if (action.meta.arg.month !== state.month || action.meta.arg.year !== state.year) {

@@ -15,9 +15,38 @@ import {
   updateReadingField,
 } from '../store/utilitySlice.js';
 
+const calculateTieredFee = (usage, tiers) => {
+  if (!tiers?.length || !Number.isFinite(Number(usage)) || Number(usage) < 0) {
+    return 0;
+  }
+
+  let remaining = Number(usage);
+  let previousLimit = 0;
+  let total = 0;
+
+  tiers.forEach((tier, index) => {
+    if (remaining <= 0) return;
+    const limit = tier.limit === null || index === tiers.length - 1 ? null : Number(tier.limit);
+    const capacity = limit === null ? remaining : limit - previousLimit;
+    const quantity = Math.min(remaining, capacity);
+    total += quantity * Number(tier.rate);
+    remaining -= quantity;
+    if (limit !== null) previousLimit = limit;
+  });
+
+  return total;
+};
+
+const formatCurrency = (value) =>
+  new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(value);
+
 export default function BulkUtilityPage() {
   const dispatch = useDispatch();
-  const { month, year, rows, rowErrors, loading, saving, statusMessage } = useSelector(
+  const { month, year, rows, electricityTiers, rowErrors, loading, saving, statusMessage } = useSelector(
     (state) => state.utilities
   );
   const [yearInput, setYearInput] = useState(String(year));
@@ -120,6 +149,34 @@ export default function BulkUtilityPage() {
           </div>
         )}
 
+        {electricityTiers.length > 0 && (
+          <section className="mb-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <h2 className="mb-3 font-semibold text-slate-800">Biểu giá điện bậc thang</h2>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {electricityTiers.map((tier, index) => {
+                const previousLimit =
+                  index === 0 ? 0 : Number(electricityTiers[index - 1].limit);
+                const limit = tier.limit === null ? null : Number(tier.limit);
+                const range =
+                  limit === null
+                    ? `Trên ${previousLimit} kWh`
+                    : index === 0
+                      ? `0–${limit} kWh`
+                      : `${previousLimit + 1}–${limit} kWh`;
+
+                return (
+                  <div key={tier.tier} className="rounded-lg bg-amber-50 px-3 py-2 text-sm">
+                    <span className="font-medium text-slate-700">Bậc {tier.tier} ({range})</span>
+                    <span className="ml-2 font-semibold text-amber-800">
+                      {formatCurrency(tier.rate)}/kWh
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
           {loading ? (
             <div className="flex min-h-64 items-center justify-center gap-3 text-slate-600">
@@ -140,6 +197,7 @@ export default function BulkUtilityPage() {
                         </span>
                       </th>
                       <th className="px-4 py-4">Tiêu thụ điện</th>
+                      <th className="px-4 py-4">Tiền điện dự kiến</th>
                       <th className="px-4 py-4">Nước cũ</th>
                       <th className="px-4 py-4">
                         <span className="flex items-center gap-1.5">
@@ -152,7 +210,7 @@ export default function BulkUtilityPage() {
                   <tbody className="divide-y divide-slate-100">
                     {rows.length === 0 ? (
                       <tr>
-                        <td colSpan="7" className="px-5 py-16 text-center text-slate-500">
+                        <td colSpan="8" className="px-5 py-16 text-center text-slate-500">
                           Không có phòng nào đang thuê.
                         </td>
                       </tr>
@@ -212,6 +270,11 @@ export default function BulkUtilityPage() {
                             </td>
                             <td className="px-4 py-4 font-medium text-amber-700">
                               {elecUsed === '-' ? '-' : `${elecUsed} kWh`}
+                            </td>
+                            <td className="px-4 py-4 font-medium text-amber-800">
+                              {elecUsed === '-'
+                                ? '-'
+                                : formatCurrency(calculateTieredFee(elecUsed, electricityTiers))}
                             </td>
                             <td className="px-4 py-4 text-slate-600">
                               {row.oldWater} <span className="text-xs">m³</span>

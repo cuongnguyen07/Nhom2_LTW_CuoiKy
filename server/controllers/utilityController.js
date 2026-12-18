@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 import Room from '../models/Room.js';
 import BoardingHouse from '../models/BoardingHouse.js';
 import UtilityReading from '../models/UtilityReading.js';
+import {
+  calculateTieredElectricityFee,
+  ELECTRICITY_TIERS,
+} from '../config/electricityTariff.js';
 
 export const getUtilitiesForMonth = async (req, res) => {
   try {
@@ -47,12 +51,20 @@ export const getUtilitiesForMonth = async (req, res) => {
 
       const oldElectricity = curr ? curr.oldElectricity : prev ? prev.newElectricity : 0;
       const oldWater = curr ? curr.oldWater : prev ? prev.newWater : 0;
+      const electricityUsage =
+        curr && curr.newElectricity >= oldElectricity
+          ? curr.newElectricity - oldElectricity
+          : 0;
+      const electricityCharge = calculateTieredElectricityFee(electricityUsage);
 
       return {
         roomId: room._id,
         roomName: room.roomNumber || room.name || `Phòng ${idStr.slice(-4)}`,
         oldElectricity,
         newElectricity: curr ? curr.newElectricity : '',
+        electricityUsage,
+        electricityFee: electricityCharge.total,
+        electricityBreakdown: electricityCharge.breakdown,
         oldWater,
         newWater: curr ? curr.newWater : '',
         isSaved: Boolean(curr),
@@ -63,6 +75,7 @@ export const getUtilitiesForMonth = async (req, res) => {
       month,
       year,
       items: result,
+      electricityTiers: ELECTRICITY_TIERS,
     });
   } catch (error) {
     return res.status(500).json({ message: 'Lỗi server khi tải dữ liệu điện nước', error: error.message });
