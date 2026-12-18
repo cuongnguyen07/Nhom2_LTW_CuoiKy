@@ -25,7 +25,6 @@ const invoiceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Ràng buộc bắt buộc của đề: mỗi phòng chỉ có 1 hóa đơn cho mỗi tháng
 invoiceSchema.index({ roomId: 1, month: 1, year: 1 }, { unique: true });
 
 export default mongoose.model('Invoice', invoiceSchema);
