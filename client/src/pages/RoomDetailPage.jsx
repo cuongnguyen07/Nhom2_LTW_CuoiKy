@@ -41,7 +41,8 @@ const RoomDetailPage = ({ roomId, onBack }) => {
 
   const handleBack = () => {
     if (onBack) onBack();
-    else navigate('/rooms');
+    else if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/rooms', { replace: true });
   };
 
   const handleSubmitContact = async (e) => {

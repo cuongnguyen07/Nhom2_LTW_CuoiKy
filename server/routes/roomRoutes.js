@@ -1,5 +1,4 @@
 import express from 'express';
-import Contact from '../models/Contact.js';
 import Contract from '../models/Contract.js';
 import Room from '../models/Room.js';
 import BoardingHouse from '../models/BoardingHouse.js';
@@ -104,32 +103,28 @@ router.post('/reconcile-stale-status', protect, authorizeRoles('landlord'), asyn
     }
 
     const roomIds = occupiedRooms.map((room) => room._id);
-    const [contractRoomIds, acceptedContactRoomIds] = await Promise.all([
-      Contract.distinct('roomId', { roomId: { $in: roomIds }, status: 'active' }),
-      Contact.distinct('roomId', { roomId: { $in: roomIds }, isAccepted: true }),
-    ]);
-    const protectedRoomIds = new Set([
-      ...contractRoomIds.map(String),
-      ...acceptedContactRoomIds.map(String),
-    ]);
-    const staleRoomIds = occupiedRooms
-      .filter(
-        (room) =>
-          !room.acceptedContactId &&
-          !protectedRoomIds.has(String(room._id))
-      )
-      .map((room) => room._id);
+    const contractRoomIds = await Contract.distinct('roomId', {
+      roomId: { $in: roomIds },
+      status: 'active',
+    });
+    const protectedRoomIds = new Set(contractRoomIds.map(String));
+    const staleRooms = occupiedRooms.filter(
+      (room) => !protectedRoomIds.has(String(room._id))
+    );
 
-    if (staleRoomIds.length === 0) {
+    if (staleRooms.length === 0) {
       return res.status(200).json({ resetCount: 0 });
     }
 
     const result = await Room.updateMany(
       {
-        _id: { $in: staleRoomIds },
+        _id: { $in: staleRooms.map((room) => room._id) },
         boardingHouseId: { $in: houseIds },
         status: 'Đang thuê',
-        acceptedContactId: null,
+        $or: staleRooms.map((room) => ({
+          _id: room._id,
+          acceptedContactId: room.acceptedContactId || null,
+        })),
       },
       { $set: { status: 'Trống', acceptedContactId: null } }
     );

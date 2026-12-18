@@ -21,6 +21,7 @@ import ContractFormModal from '../../components/contracts/ContractFormModal';
 import ContractMobileCard from '../../components/contracts/ContractMobileCard';
 import ContractStatusBadge from '../../components/contracts/ContractStatusBadge';
 import { formatCurrency, formatDate } from '../../utils/format';
+import { getAuthToken } from '../../utils/authStorage';
 
 export default function ContractsPage({ currentUser }) {
   const [contracts, setContracts] = useState([]);
@@ -47,7 +48,7 @@ export default function ContractsPage({ currentUser }) {
   }, [search]);
 
   const fetchContracts = useCallback(async () => {
-    if (!localStorage.getItem('token')) {
+    if (!getAuthToken()) {
       setLoading(false);
       return;
     }
@@ -80,7 +81,7 @@ export default function ContractsPage({ currentUser }) {
   }, [statusFilter, debouncedSearch]);
 
   const fetchFormOptions = useCallback(async () => {
-    if (!localStorage.getItem('token')) return;
+    if (!getAuthToken()) return;
     try {
       const [roomsRes, tenantsRes] = await Promise.all([
         getAvailableRooms(),

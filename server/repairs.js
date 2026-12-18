@@ -113,8 +113,6 @@ repairRouter.delete('/:id', async (req, res) => {
   if (doc.status !== 'pending') fail(400, 'Chỉ xóa yêu cầu ở trạng thái Mới.');
   const result = await MaintenanceRequest.deleteOne({ _id: doc._id, status: 'pending' });
   if (!result.deletedCount) fail(400, 'Yêu cầu vừa được xử lý. Vui lòng tải lại.');
-  // Uploaded images are retained to avoid breaking another request reusing the same image.
-  // Remove unreferenced images in the periodic maintenance job described in README.
   res.json({ success: true, data: null });
 });
 repairRouter.patch('/:id/status', async (req, res) => {
