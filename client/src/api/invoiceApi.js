@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getAuthToken } from '../utils/authStorage';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '')
   .replace(/\/api\/?$/, '')
@@ -12,7 +13,7 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = getAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -47,7 +48,7 @@ export const bootstrapInvoiceDevData = () =>
   apiClient.post('/api/invoice-dev/bootstrap').then((res) => res.data);
 
 export const downloadInvoicePdf = async (invoice) => {
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   const response = await fetch(`${API_BASE}/api/invoices/${invoice._id}/pdf`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });

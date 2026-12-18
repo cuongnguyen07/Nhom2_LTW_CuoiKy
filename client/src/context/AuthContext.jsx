@@ -1,28 +1,34 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import api from '../services/api';
+import { clearAuthToken, getAuthToken, setAuthToken } from '../utils/authStorage';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('token'));
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem('token')));
+  const [token, setToken] = useState(() => getAuthToken() || null);
+  const [loading, setLoading] = useState(() => Boolean(getAuthToken()));
 
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
+    clearAuthToken();
     setToken(null);
     setUser(null);
   }, []);
 
   const fetchMe = useCallback(async () => {
-    const storedToken = localStorage.getItem('token');
+    const storedToken = getAuthToken();
     if (!storedToken) {
       setLoading(false);
       return;
     }
 
+    if (!sessionStorage.getItem('token')) {
+      sessionStorage.setItem('token', storedToken);
+    }
+
     try {
       const { data } = await api.get('/auth/me');
+      setToken(storedToken);
       setUser(data.user);
     } catch {
       logout();
@@ -37,7 +43,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     const { data } = await api.post('/auth/login', credentials);
-    localStorage.setItem('token', data.token);
+    setAuthToken(data.token);
     setToken(data.token);
     setUser(data.user);
     return data;
@@ -45,7 +51,7 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
-    localStorage.setItem('token', data.token);
+    setAuthToken(data.token);
     setToken(data.token);
     setUser(data.user);
     return data;

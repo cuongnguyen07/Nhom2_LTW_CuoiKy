@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { bootstrapInvoiceDevData } from '../../api/invoiceApi.js';
+import { clearAuthToken, setAuthToken } from '../../utils/authStorage.js';
 
 export default function InvoiceAuthBar({ currentUser, onAuthChange }) {
   const [loading, setLoading] = useState(false);
@@ -14,7 +15,8 @@ export default function InvoiceAuthBar({ currentUser, onAuthChange }) {
       const accounts = res.data?.accounts || [];
       const selected = accounts.find((acc) => acc.role === targetRole);
       if (selected) {
-        localStorage.setItem('token', selected.token);
+        setAuthToken(selected.token);
+        sessionStorage.setItem('user', JSON.stringify(selected.user));
         localStorage.setItem('user', JSON.stringify(selected.user));
         onAuthChange(selected.user);
       }
@@ -26,8 +28,7 @@ export default function InvoiceAuthBar({ currentUser, onAuthChange }) {
   };
 
   const handleClear = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    clearAuthToken();
     onAuthChange(null);
   };
 

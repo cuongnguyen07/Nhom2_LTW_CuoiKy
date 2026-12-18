@@ -24,14 +24,12 @@ export default function TenantsPage() {
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
-  // Add / Edit modal state
   const [formOpen, setFormOpen] = useState(false);
   const [editingTenant, setEditingTenant] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Detail modal state
   const [detailTenant, setDetailTenant] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
@@ -309,7 +307,6 @@ export default function TenantsPage() {
         </div>
       </div>
 
-      {/* Modal Thêm / Sửa người thuê */}
       {formOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6">
@@ -412,7 +409,6 @@ export default function TenantsPage() {
         </div>
       )}
 
-      {/* Modal Chi tiết người thuê */}
       {detailTenant && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 p-6">
