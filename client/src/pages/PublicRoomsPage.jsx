@@ -75,7 +75,7 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
         setContactsReloadKey((previous) => previous + 1);
         if (result.resetCount > 0) {
           setRoomReconcileMessage(
-            `Đã chuyển ${result.resetCount} phòng không có hợp đồng hoặc yêu cầu được duyệt về trạng thái Trống.`
+            `Đã chuyển ${result.resetCount} phòng không có hợp đồng đang hiệu lực về trạng thái Trống.`
           );
         }
       } catch (err) {
@@ -147,49 +147,9 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
     };
   }, [isLandlord, landlordId, token, contactsReloadKey]);
 
-  const handleConfirmContact = async (contact) => {
-    setContactActionError('');
-    setContactActionId(contact._id);
-
-    try {
-      const response = await fetch(`/api/contacts/${contact._id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status: 'accepted' }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || 'Không thể xác nhận yêu cầu thuê');
-      }
-
-      setContactData((current) => ({
-        ...current,
-        items: current.items.map((item) => {
-          const sameRoom = String(item.roomId?._id) === String(contact.roomId?._id);
-          return {
-            ...item,
-            ...(sameRoom ? { roomId: { ...item.roomId, status: 'Đang thuê' } } : {}),
-            ...(item._id === result._id ? { isAccepted: true, isContacted: true } : {}),
-          };
-        }),
-      }));
-      const roomId = contact.roomId?._id;
-      setRooms((current) =>
-        current.map((room) => (room._id === roomId ? { ...room, status: 'Đang thuê' } : room))
-      );
-    } catch (err) {
-      setContactActionError(err.message || 'Không thể xác nhận yêu cầu thuê');
-    } finally {
-      setContactActionId('');
-    }
-  };
-
   const handleDeleteContact = async (contact) => {
     const releaseRoomMessage = contact.roomId?.status === 'Đang thuê'
-      ? ` Phòng ${contact.roomId.roomNumber || ''} sẽ về Trống nếu không còn hợp đồng đang hiệu lực hoặc yêu cầu đã duyệt khác.`
+      ? ` Phòng ${contact.roomId.roomNumber || ''} sẽ về Trống nếu không còn hợp đồng đang hiệu lực.`
       : '';
     if (!window.confirm(`Xóa yêu cầu thuê của ${contact.fullName}?${releaseRoomMessage}`)) return;
 
@@ -243,6 +203,22 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
 
   return (
     <main style={{ maxWidth: '1080px', margin: '0 auto', padding: '24px 16px', color: '#111' }}>
+      <button
+        type="button"
+        onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
+        style={{
+          marginBottom: '16px',
+          padding: '6px 14px',
+          border: '1px solid #111',
+          borderRadius: '4px',
+          backgroundColor: '#fff',
+          color: '#111',
+          cursor: 'pointer',
+        }}
+      >
+        Quay lại
+      </button>
+
       <header style={{ marginBottom: '20px', borderBottom: '1px solid #ddd', paddingBottom: '12px' }}>
         <h1>Danh sách phòng trọ</h1>
         <p style={{ color: '#555' }}>
@@ -282,11 +258,6 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
             <div style={{ display: 'grid', gap: '12px', marginTop: '16px' }}>
               {contacts.map((contact) => {
                 const room = contact.roomId;
-                const roomHasAcceptedContact = contacts.some(
-                  (item) =>
-                    item.isAccepted &&
-                    String(item.roomId?._id) === String(room?._id)
-                );
                 return (
                   <article
                     key={contact._id}
@@ -313,26 +284,6 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
                           type="button"
-                          onClick={() => handleConfirmContact(contact)}
-                          disabled={
-                            Boolean(contactActionId) ||
-                            contact.isAccepted ||
-                            roomHasAcceptedContact ||
-                            !['Trống', 'Đang thuê'].includes(room?.status)
-                          }
-                        >
-                          {contactActionId === contact._id
-                            ? 'Đang xử lý...'
-                            : contact.isAccepted
-                              ? 'Đã duyệt'
-                              : roomHasAcceptedContact
-                                ? 'Phòng đã được duyệt'
-                                : ['Trống', 'Đang thuê'].includes(room?.status)
-                                  ? 'Duyệt'
-                                  : 'Phòng không nhận thuê'}
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => handleDeleteContact(contact)}
                           disabled={Boolean(contactActionId)}
                         >
@@ -351,11 +302,7 @@ const PublicRoomsPage = ({ onSelectRoom }) => {
                     <p>Lời nhắn: {contact.message || 'Không có lời nhắn'}</p>
                     <p>
                       Trạng thái:{' '}
-                      {contact.isAccepted
-                        ? 'Đã xác nhận thuê'
-                        : contact.isContacted
-                          ? 'Đã liên hệ'
-                          : 'Chưa liên hệ'}
+                      {contact.isContacted ? 'Đã liên hệ' : 'Chưa liên hệ'}
                       {contact.createdAt ? ` · ${new Date(contact.createdAt).toLocaleString('vi-VN')}` : ''}
                     </p>
                   </article>

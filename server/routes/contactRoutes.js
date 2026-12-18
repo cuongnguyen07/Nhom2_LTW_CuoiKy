@@ -96,9 +96,14 @@ router.patch('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
     }
 
     const { isContacted, status } = req.body;
-    const acceptingRequest = status === 'accepted';
-    let nextContacted = acceptingRequest ? true : isContacted;
-    if (!acceptingRequest && nextContacted === undefined && status !== undefined) {
+    if (status === 'accepted') {
+      return res.status(400).json({
+        message: 'Hãy tạo hợp đồng để xác nhận người thuê và cập nhật trạng thái phòng',
+      });
+    }
+
+    let nextContacted = isContacted;
+    if (nextContacted === undefined && status !== undefined) {
       if (status === 'contacted') nextContacted = true;
       else if (status === 'pending') nextContacted = false;
       else return res.status(400).json({ message: 'Trạng thái xử lý không hợp lệ' });
@@ -106,38 +111,6 @@ router.patch('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
 
     if (typeof nextContacted !== 'boolean') {
       return res.status(400).json({ message: 'Trường isContacted phải là boolean' });
-    }
-
-    if (acceptingRequest && !contact.isAccepted) {
-      const [activeContract, anotherAcceptedContact] = await Promise.all([
-        Contract.exists({ roomId: room._id, status: 'active' }),
-        Contact.exists({
-          roomId: room._id,
-          isAccepted: true,
-          _id: { $ne: contact._id },
-        }),
-      ]);
-      if (activeContract) {
-        return res.status(409).json({ message: 'Phòng này đã có hợp đồng thuê' });
-      }
-      if (anotherAcceptedContact) {
-        return res.status(409).json({ message: 'Phòng này đã có yêu cầu thuê khác được duyệt' });
-      }
-      if (!['Trống', 'Đang thuê'].includes(room.status)) {
-        return res.status(409).json({ message: 'Phòng hiện không thể xác nhận cho thuê' });
-      }
-
-      const updatedRoom = await Room.findOneAndUpdate(
-        { _id: room._id, status: room.status, acceptedContactId: null },
-        { $set: { status: 'Đang thuê', acceptedContactId: contact._id } },
-        { returnDocument: 'after' }
-      );
-      if (!updatedRoom) {
-        return res.status(409).json({
-          message: 'Phòng vừa được cập nhật hoặc đã có người được duyệt; hãy tải lại danh sách',
-        });
-      }
-      contact.isAccepted = true;
     }
 
     contact.isContacted = nextContacted;
@@ -169,24 +142,9 @@ router.delete('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
       return res.status(403).json({ message: 'Bạn không có quyền xóa yêu cầu này' });
     }
 
-    const [activeContract, anotherAcceptedContact] = await Promise.all([
-      Contract.exists({ roomId: room._id, status: 'active' }),
-      Contact.findOne({
-        roomId: room._id,
-        isAccepted: true,
-        _id: { $ne: contact._id },
-      }).select('_id').lean(),
-    ]);
-
-    const assignedToAnotherContact =
-      room.acceptedContactId && String(room.acceptedContactId) !== String(contact._id);
+    const activeContract = await Contract.exists({ roomId: room._id, status: 'active' });
     let roomStatus = room.status;
-    if (
-      room.status === 'Đang thuê' &&
-      !activeContract &&
-      !anotherAcceptedContact &&
-      !assignedToAnotherContact
-    ) {
+    if (room.status === 'Đang thuê' && !activeContract) {
       const releasedRoom = await Room.findOneAndUpdate(
         {
           _id: room._id,
@@ -205,7 +163,7 @@ router.delete('/:id', protect, authorizeRoles('landlord'), async (req, res) => {
     } else if (String(room.acceptedContactId) === String(contact._id)) {
       await Room.updateOne(
         { _id: room._id, acceptedContactId: contact._id },
-        { $set: { acceptedContactId: anotherAcceptedContact?._id || null } }
+        { $set: { acceptedContactId: null } }
       );
     }
 
