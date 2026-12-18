@@ -28,7 +28,6 @@ export default function RepairsPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
-  // Form modal (create / edit)
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [form, setForm] = useState({ roomId: '', title: '', description: '', images: [] });
@@ -36,7 +35,6 @@ export default function RepairsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Detail modal
   const [detailItem, setDetailItem] = useState(null);
 
   const fetchRepairs = useCallback(async (qVal = search, stVal = statusFilter) => {
@@ -343,7 +341,6 @@ export default function RepairsPage() {
         )}
       </div>
 
-      {/* Modal tạo / sửa yêu cầu */}
       {formOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 p-6">
@@ -486,7 +483,6 @@ export default function RepairsPage() {
         </div>
       )}
 
-      {/* Modal chi tiết yêu cầu */}
       {detailItem && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">

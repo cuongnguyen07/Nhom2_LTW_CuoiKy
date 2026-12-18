@@ -11,7 +11,6 @@ export const listInvoices = async (req, res, next) => {
     const { status, month, year, roomId, page = 1, limit = 10 } = req.query;
     const filter = {};
 
-    let ownedRoomIds = null;
     if (req.user.role === 'tenant') {
       filter.tenantId = req.user._id;
       if (roomId && mongoose.isValidObjectId(roomId)) {
@@ -22,7 +21,10 @@ export const listInvoices = async (req, res, next) => {
       const rooms = await Room.find({ boardingHouseId: { $in: houses.map((h) => h._id) } }).select('_id');
       const allowedRoomIds = rooms.map((r) => String(r._id));
       if (roomId && mongoose.isValidObjectId(roomId)) {
-        filter.roomId = allowedRoomIds.includes(String(roomId)) ? roomId : { $in: [] };
+        if (!allowedRoomIds.includes(String(roomId))) {
+          throw new HttpError('Bạn không có quyền truy cập hóa đơn của dãy trọ khác', 403);
+        }
+        filter.roomId = roomId;
       } else {
         filter.roomId = { $in: rooms.map((r) => r._id) };
       }

@@ -32,7 +32,6 @@ utilityReadingSchema.pre('validate', function validateConsumption() {
   }
 });
 
-// Mỗi phòng chỉ lưu 1 bản ghi chỉ số cho mỗi tháng/năm
 utilityReadingSchema.index({ roomId: 1, month: 1, year: 1 }, { unique: true });
 
 export default mongoose.model('UtilityReading', utilityReadingSchema);

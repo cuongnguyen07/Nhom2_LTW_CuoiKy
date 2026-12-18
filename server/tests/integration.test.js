@@ -221,12 +221,10 @@ describe('Full Integration Test - All Modules', () => {
     });
     assert.equal(payRes.status, 200);
 
-    // Landlord 2 filtering by room1Id must NOT see Landlord 1's invoice
     const idorList = await api(`/invoices?roomId=${room1Id}`, {
       headers: { Authorization: `Bearer ${landlord2Token}` },
     });
-    assert.equal(idorList.status, 200);
-    assert.equal(idorList.data.data.items.length, 0);
+    assert.equal(idorList.status, 403);
   });
 
   it('4. Maintenance Requests & Landlord Dashboard', async () => {

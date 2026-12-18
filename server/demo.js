@@ -1,4 +1,3 @@
-// Local-only demonstration. The database is temporary and disappears on shutdown.
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';

@@ -8,7 +8,6 @@ try {
     if (await MaintenanceRequest.exists({ imageIds: upload._id })) {
       if (upload.expiresAt) { await Upload.updateOne({ _id: upload._id }, { $unset: { expiresAt: 1 } }); restored++; }
     } else {
-      // Recheck immediately before deleting; run during a maintenance window.
       if (!await MaintenanceRequest.exists({ imageIds: upload._id })) { await Upload.deleteOne({ _id: upload._id }); deleted++; }
     }
   }

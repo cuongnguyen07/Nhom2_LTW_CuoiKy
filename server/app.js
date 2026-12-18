@@ -18,7 +18,6 @@ export const createApp = () => {
   app.use('/api', (req, _res, next) => {
     const requiresJson = ['POST', 'PATCH'].includes(req.method) && !['/uploads', '/uploads/', '/auth/logout', '/auth/logout/'].includes(req.path);
     if (requiresJson && (!req.is('application/json') || !req.body || typeof req.body !== 'object' || Array.isArray(req.body))) fail(400, 'Body phải là một JSON object.');
-    // Non-browser API clients may omit Origin. Cross-origin browser writes are rejected.
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin && req.headers.origin !== (process.env.CLIENT_URL || process.env.CLIENT_ORIGIN)) fail(403, 'Nguồn yêu cầu không được phép.');
     if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Yêu cầu khác website bị từ chối.');
     next();
