@@ -1,4 +1,4 @@
-const RoomCard = ({ room, onViewDetail }) => {
+const RoomCard = ({ room, onViewDetail, onDelete, canDelete = false, deleting = false }) => {
   const { _id, roomNumber, price, area, status, boardingHouseId } = room;
   const isOccupied = status === 'Đang thuê';
   const displayStatus = isOccupied ? 'Đã có người thuê' : status || 'Trống';
@@ -27,6 +27,11 @@ const RoomCard = ({ room, onViewDetail }) => {
       {!isOccupied && (
         <button type="button" onClick={() => onViewDetail && onViewDetail(_id)}>
           Xem chi tiết
+        </button>
+      )}
+      {canDelete && status === 'Trống' && (
+        <button type="button" onClick={() => onDelete(room)} disabled={deleting}>
+          {deleting ? 'Đang xóa...' : 'Xóa phòng'}
         </button>
       )}
     </article>
