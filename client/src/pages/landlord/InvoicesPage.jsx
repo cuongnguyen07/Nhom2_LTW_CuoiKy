@@ -6,7 +6,6 @@ import {
   fetchRevenueStats,
   createInvoicesBatch,
   markInvoicePaid,
-  remindInvoice,
   downloadInvoicePdf,
 } from '../../api/invoiceApi.js';
 import { formatInvoiceCode } from '../../utils/invoiceFormat.js';
@@ -95,18 +94,6 @@ export default function InvoicesPage() {
     }
   };
 
-  const handleRemind = async (inv) => {
-    setBusyId(inv._id);
-    try {
-      const res = await remindInvoice(inv._id);
-      showToast('success', res.message);
-    } catch (err) {
-      showToast('error', err.response?.data?.message || err.message);
-    } finally {
-      setBusyId('');
-    }
-  };
-
   const handlePdf = async (inv) => {
     setBusyId(inv._id);
     try {
@@ -161,7 +148,6 @@ export default function InvoicesPage() {
             invoices={invoices}
             busyId={busyId}
             onMarkPaid={handleMarkPaid}
-            onRemind={handleRemind}
             onExportPdf={handlePdf}
           />
         )}

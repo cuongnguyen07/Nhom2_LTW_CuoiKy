@@ -11,7 +11,6 @@ import {
 import {
   markInvoicePaid,
   exportInvoicePdf,
-  remindInvoice,
 } from '../controllers/invoiceActionController.js';
 import { getRevenueStats } from '../controllers/invoiceStatsController.js';
 import { verifyToken } from '../middleware/authMiddleware.js';
@@ -30,6 +29,5 @@ router.post('/', checkRole('landlord'), createInvoice);
 router.get('/:id', getInvoiceById);
 router.get('/:id/pdf', exportInvoicePdf);
 router.patch('/:id/pay', checkRole('landlord'), markInvoicePaid);
-router.post('/:id/remind', checkRole('landlord'), remindInvoice);
 
 export default router;

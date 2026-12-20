@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FileDown, Mail, CheckCircle2 } from 'lucide-react';
+import { FileDown, CheckCircle2 } from 'lucide-react';
 import { formatCurrencyVnd, formatInvoiceCode } from '../../utils/invoiceFormat.js';
 import InvoiceStatusBadge from './InvoiceStatusBadge.jsx';
 import InvoiceMobileCard from './InvoiceMobileCard.jsx';
@@ -8,7 +8,6 @@ export default function InvoiceTable({
   invoices,
   busyId,
   onMarkPaid,
-  onRemind,
   onExportPdf,
 }) {
   if (invoices.length === 0) {
@@ -28,7 +27,6 @@ export default function InvoiceTable({
             invoice={inv}
             busyId={busyId}
             onMarkPaid={onMarkPaid}
-            onRemind={onRemind}
             onExportPdf={onExportPdf}
           />
         ))}
@@ -73,24 +71,14 @@ export default function InvoiceTable({
                       Chi tiết
                     </Link>
                     {inv.status === 'Chưa thu' && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busyId === inv._id}
-                          onClick={() => onMarkPaid(inv)}
-                          className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Đã thu
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === inv._id}
-                          onClick={() => onRemind(inv)}
-                          className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-                        >
-                          <Mail className="h-3.5 w-3.5" /> Nhắc nợ
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        disabled={busyId === inv._id}
+                        onClick={() => onMarkPaid(inv)}
+                        className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Đã thu
+                      </button>
                     )}
                     <button
                       type="button"
