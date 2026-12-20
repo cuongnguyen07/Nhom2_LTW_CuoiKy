@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileDown, CheckCircle2, Mail } from 'lucide-react';
+import { ArrowLeft, FileDown, CheckCircle2 } from 'lucide-react';
 import useFetch from '../../hooks/useFetch.js';
 import {
   fetchInvoiceById,
   downloadInvoicePdf,
   markInvoicePaid,
-  remindInvoice,
 } from '../../api/invoiceApi.js';
 import { formatCurrencyVnd, formatDateVn, formatInvoiceCode } from '../../utils/invoiceFormat.js';
 import InvoiceStatusBadge from '../../components/invoices/InvoiceStatusBadge.jsx';
@@ -42,19 +41,6 @@ export default function InvoiceDetailPage({ currentUser }) {
       const res = await markInvoicePaid(invoice._id);
       setFeedback({ type: 'success', message: res.message });
       refetch();
-    } catch (err) {
-      setFeedback({ type: 'error', message: err.response?.data?.message || err.message });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleRemind = async () => {
-    if (!invoice) return;
-    setBusy(true);
-    try {
-      const res = await remindInvoice(invoice._id);
-      setFeedback({ type: 'success', message: res.message });
     } catch (err) {
       setFeedback({ type: 'error', message: err.response?.data?.message || err.message });
     } finally {
@@ -113,24 +99,14 @@ export default function InvoiceDetailPage({ currentUser }) {
             <FileDown className="h-4 w-4" /> Xuất hóa đơn PDF
           </button>
           {currentUser?.role === 'landlord' && invoice.status === 'Chưa thu' && (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleMarkPaid}
-                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
-              >
-                <CheckCircle2 className="h-4 w-4" /> Đánh dấu Đã thu
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleRemind}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-              >
-                <Mail className="h-4 w-4" /> Nhắc nợ
-              </button>
-            </>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleMarkPaid}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" /> Đánh dấu Đã thu
+            </button>
           )}
           <button
             type="button"

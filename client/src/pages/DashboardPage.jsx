@@ -230,7 +230,7 @@ export default function DashboardPage() {
               </div>
               <h2 className="text-lg font-semibold text-slate-900">Quản lý hóa đơn</h2>
               <p className="text-sm text-slate-600 mt-1">
-                Phát hành hóa đơn, xuất PDF, xác nhận thu tiền và nhắc nợ email.
+                Phát hành hóa đơn, xuất PDF và xác nhận thu tiền.
               </p>
             </Link>
 

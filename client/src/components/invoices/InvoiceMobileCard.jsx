@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FileDown, Mail, CheckCircle2 } from 'lucide-react';
+import { FileDown, CheckCircle2 } from 'lucide-react';
 import { formatCurrencyVnd, formatInvoiceCode } from '../../utils/invoiceFormat.js';
 import InvoiceStatusBadge from './InvoiceStatusBadge.jsx';
 
@@ -7,7 +7,6 @@ export default function InvoiceMobileCard({
   invoice,
   busyId,
   onMarkPaid,
-  onRemind,
   onExportPdf,
 }) {
   return (
@@ -37,24 +36,14 @@ export default function InvoiceMobileCard({
           Chi tiết
         </Link>
         {invoice.status === 'Chưa thu' && (
-          <>
-            <button
-              type="button"
-              disabled={busyId === invoice._id}
-              onClick={() => onMarkPaid(invoice)}
-              className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" /> Đã thu
-            </button>
-            <button
-              type="button"
-              disabled={busyId === invoice._id}
-              onClick={() => onRemind(invoice)}
-              className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 disabled:opacity-50"
-            >
-              <Mail className="h-3.5 w-3.5" /> Nhắc nợ
-            </button>
-          </>
+          <button
+            type="button"
+            disabled={busyId === invoice._id}
+            onClick={() => onMarkPaid(invoice)}
+            className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" /> Đã thu
+          </button>
         )}
         <button
           type="button"

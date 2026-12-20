@@ -20,7 +20,7 @@ const mockAuthUsers = () => {
   });
 };
 
-describe('API Advanced Test - PDF, Email nhắc nợ & Aggregation 12 tháng (YC12)', () => {
+describe('API Advanced Test - PDF & Aggregation 12 tháng (YC12)', () => {
   afterEach(() => {
     mock.restoreAll();
   });
@@ -36,19 +36,6 @@ describe('API Advanced Test - PDF, Email nhắc nợ & Aggregation 12 tháng (YC
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-type'], 'application/pdf');
     assert.equal(res.buffer.subarray(0, 5).toString('utf8'), '%PDF-');
-  });
-
-  it('YC12: Gửi email nhắc nợ hóa đơn chưa thu thành công', async () => {
-    mockAuthUsers();
-    mock.method(Invoice, 'findById', () => wrapQuery(buildSampleInvoiceB()));
-
-    const res = await invokeExpressApp(app, {
-      method: 'POST',
-      url: `/api/invoices/${IDS.invoiceBId}/remind`,
-      headers: { Authorization: `Bearer ${landlordToken}` },
-    });
-    assert.equal(res.status, 200);
-    assert.equal(res.json().data.to, 'nguoithueB@nhatro.vn');
   });
 
   it('YC12: Thống kê doanh thu 12 tháng Aggregation trả về đủ 12 tháng', async () => {

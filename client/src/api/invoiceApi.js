@@ -38,9 +38,6 @@ export const createInvoicesBatch = (payload) =>
 export const markInvoicePaid = (id) =>
   apiClient.patch(`/api/invoices/${id}/pay`).then((res) => res.data);
 
-export const remindInvoice = (id) =>
-  apiClient.post(`/api/invoices/${id}/remind`).then((res) => res.data);
-
 export const fetchRevenueStats = (year, signal) =>
   apiClient.get('/api/invoices/stats/revenue', { params: { year }, signal }).then((res) => res.data);
 
