@@ -11,6 +11,15 @@ const invoiceSchema = new mongoose.Schema(
     roomFee: { type: Number, required: true, min: 0 },
     electricityUsage: { type: Number, required: true, min: 0 },
     electricityFee: { type: Number, required: true, min: 0 },
+    electricityBreakdown: [
+      {
+        _id: false,
+        tier: { type: Number, required: true },
+        quantity: { type: Number, required: true },
+        rate: { type: Number, required: true },
+        amount: { type: Number, required: true },
+      },
+    ],
     waterUsage: { type: Number, required: true, min: 0 },
     waterFee: { type: Number, required: true, min: 0 },
     serviceFee: { type: Number, default: 0, min: 0 },

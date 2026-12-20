@@ -131,7 +131,8 @@ describe('API Security & Validation Test (YC9, YC10, YC11)', () => {
     });
 
     assert.equal(res.status, 201);
-    assert.equal(captured.totalAmount, 3315000);
+    // 3000000 (room) + 50 * 1678 (83900 tiered electricity) + 2 * 20000 (40000 water) + 100000 (service)
+    assert.equal(captured.totalAmount, 3223900);
   });
 
   it('YC11: Chủ trọ lọc ?roomId= thuộc dãy trọ khác bị chặn 403 Forbidden', async () => {

@@ -1,11 +1,11 @@
 import HttpError from '../utils/HttpError.js';
+import { calculateTieredElectricityFee } from '../config/electricityTariff.js';
 import { validateUtilityReading } from './utilityValidator.js';
 
 export const calculateInvoiceAmounts = ({
   roomFee,
   oldElectricity,
   newElectricity,
-  electricityPrice,
   oldWater,
   newWater,
   waterPrice,
@@ -19,15 +19,12 @@ export const calculateInvoiceAmounts = ({
   });
 
   const safeRoomFee = Number(roomFee);
-  const safeElecPrice = Number(electricityPrice);
   const safeWaterPrice = Number(waterPrice);
   const safeServiceFee = Number(serviceFee);
 
   if (
     !Number.isFinite(safeRoomFee) ||
     safeRoomFee < 0 ||
-    !Number.isFinite(safeElecPrice) ||
-    safeElecPrice < 0 ||
     !Number.isFinite(safeWaterPrice) ||
     safeWaterPrice < 0 ||
     !Number.isFinite(safeServiceFee) ||
@@ -38,7 +35,8 @@ export const calculateInvoiceAmounts = ({
 
   const electricityUsage = valid.newElectricity - valid.oldElectricity;
   const waterUsage = valid.newWater - valid.oldWater;
-  const electricityFee = Math.round(electricityUsage * safeElecPrice);
+  const electricityCharge = calculateTieredElectricityFee(electricityUsage);
+  const electricityFee = Math.round(electricityCharge.total);
   const waterFee = Math.round(waterUsage * safeWaterPrice);
   const totalAmount = Math.round(safeRoomFee + electricityFee + waterFee + safeServiceFee);
 
@@ -46,6 +44,7 @@ export const calculateInvoiceAmounts = ({
     roomFee: safeRoomFee,
     electricityUsage,
     electricityFee,
+    electricityBreakdown: electricityCharge.breakdown,
     waterUsage,
     waterFee,
     serviceFee: safeServiceFee,

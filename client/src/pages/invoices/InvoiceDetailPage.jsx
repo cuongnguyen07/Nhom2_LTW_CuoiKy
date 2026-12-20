@@ -158,9 +158,21 @@ export default function InvoiceDetailPage({ currentUser }) {
             <tr className="border-b border-slate-100">
               <td className="px-3 py-3 font-medium">2. Tiền điện</td>
               <td className="px-3 py-3">
-                {reading
-                  ? `${reading.oldElectricity} → ${reading.newElectricity} (${invoice.electricityUsage} kWh)`
-                  : `${invoice.electricityUsage} kWh`}
+                <div>
+                  {reading
+                    ? `${reading.oldElectricity} → ${reading.newElectricity} (${invoice.electricityUsage} kWh)`
+                    : `${invoice.electricityUsage} kWh`}
+                </div>
+                {Array.isArray(invoice.electricityBreakdown) && invoice.electricityBreakdown.length > 0 && (
+                  <ul className="mt-1 space-y-0.5 text-xs text-slate-500">
+                    {invoice.electricityBreakdown.map((item) => (
+                      <li key={item.tier}>
+                        Bậc {item.tier}: {item.quantity} kWh × {formatCurrencyVnd(item.rate)} ={' '}
+                        {formatCurrencyVnd(item.amount)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </td>
               <td className="px-3 py-3 text-right font-semibold">
                 {formatCurrencyVnd(invoice.electricityFee)}
